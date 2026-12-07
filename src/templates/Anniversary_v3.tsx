@@ -174,8 +174,8 @@ const EventCard = React.forwardRef(function EventCard(
 });
 EventCard.displayName = 'EventCard';
 
-const EventTimeline = ({ events, filteredEventIds, guestCountText, onThemeChange, onParticleChange, occasionLabel, guest }: 
-  { events: WeddingData['events']; filteredEventIds?: string[]; guestCountText?: string; onThemeChange: (t: ThemeType) => void; onParticleChange?: (url: string | undefined) => void; occasionLabel?: string; guest?: Guest | null }) => {
+const EventTimeline = ({ events, filteredEventIds, guestCountText, onThemeChange, onParticleChange, occasionLabel, guest, showSeats = true }: 
+  { showSeats?: boolean; events: WeddingData['events']; filteredEventIds?: string[]; guestCountText?: string; onThemeChange: (t: ThemeType) => void; onParticleChange?: (url: string | undefined) => void; occasionLabel?: string; guest?: Guest | null }) => {
   
   // Map ambient_effect to ThemeType for AmbientBackground rendering
   const getThemeFromAmbientEffect = (effect?: string | null): ThemeType => {
@@ -354,7 +354,7 @@ const EventTimeline = ({ events, filteredEventIds, guestCountText, onThemeChange
                             ref={(el) => { elementRefs.current[event.event_id] = el; }}
                             className={`w-80 md:w-96 z-10 relative mx-auto ${eventIndex % 2 === 0 ? "md:mr-auto" : "md:ml-auto"}`}
                           >
-                            <EventCard ref={cardApiRefs.current[event.event_id]} event={event} guestCountSuffix={guestCountText || null} onUserInteraction={handleUserInteraction} eventSeats={eventSeats} customNote={guest?.custom_note} />
+                            <EventCard ref={cardApiRefs.current[event.event_id]} event={event} guestCountSuffix={guestCountText || null} onUserInteraction={handleUserInteraction} eventSeats={showSeats ? eventSeats : undefined} customNote={guest?.custom_note} />
                             <p
                               className={`text-center font-bold font-body text-sm mt-3 italic animate-pulse transition-colors duration-500 ${
                                   getThemeForGroup(group.title) === 'reception' ? 'text-white/60' : 'text-muted-foreground'
@@ -577,7 +577,7 @@ export default function AnniversaryTemplate({ wedding, guest, skipEnvelope = fal
                   {wedding.occasion_label || "the celebration"}
                 </h2>
              </div>
-             <EventTimeline events={wedding.events} filteredEventIds={guest?.invited_events} onThemeChange={setCurrentTheme} onParticleChange={setCurrentParticleUrl} occasionLabel={wedding.occasion_label} guest={guest} />
+             <EventTimeline events={wedding.events} filteredEventIds={guest?.invited_events} onThemeChange={setCurrentTheme} onParticleChange={setCurrentParticleUrl} occasionLabel={wedding.occasion_label} guest={guest} showSeats={wedding.show_seat_counts !== false} />
           </div>
         </section>
 

@@ -114,6 +114,7 @@ export interface Customer {
    * view/edit their own invitation directly. Null/undefined = admin-managed only.
    */
   owner_uid?: string;
+  contact_name?: string;
   contact_email?: string;
   contact_phone?: string;
   /** ISO date string (YYYY-MM-DD), e.g. "2026-11-14". Used by the Planner section. */
@@ -186,6 +187,7 @@ export interface WeddingData {
   story_heading?: string;    // Defaults to "Our Story"
   story_cards?: StoryCard[];
   rsvp_enabled?: boolean;    // Optional: show RSVP section on the invite (default off)
+  show_seat_counts?: boolean; // "N seats reserved" on each event for the guest (default on)
   occasion_label?: string;   // e.g., "wedding ceremony" or "50th Anniversary Celebration"
   theme_texts?: Record<string, CustomTextSection>;
   created_at: string;

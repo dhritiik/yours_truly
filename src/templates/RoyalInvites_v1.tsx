@@ -182,7 +182,8 @@ const FarmanStop = ({ event, seatCountText }: {
   );
 };
 
-const EventTimeline = ({ events, guest }: {
+const EventTimeline = ({ events, guest, showSeats = true }: {
+  showSeats?: boolean;
   events: WeddingData["events"];
   guest?: Guest | null;
 }) => {
@@ -258,7 +259,7 @@ const EventTimeline = ({ events, guest }: {
         <div className="evt-stops" role="list">
           {visibleEvents.map((event, index) => {
             const seats = getGuestEventSeats(event);
-            const seatCountText = typeof seats === "number" ? `${seats} ${seats === 1 ? "seat" : "seats"} reserved` : null;
+            const seatCountText = showSeats && typeof seats === "number" ? `${seats} ${seats === 1 ? "seat" : "seats"} reserved` : null;
             return (
               <React.Fragment key={event.event_id}>
                 <FarmanStop event={event} seatCountText={seatCountText} />
@@ -496,7 +497,7 @@ export default function RoyalInvitesTemplate({ wedding, guest, skipEnvelope = fa
               <p className="text-[#c79b4a] uppercase tracking-widest text-xs mb-2 font-bold">Celebration Journey</p>
               <h2 className="font-serif text-3xl sm:text-4xl text-[#fdfbf7] italic">Our Events</h2>
             </div>
-            <EventTimeline events={wedding.events} guest={guest} />
+            <EventTimeline events={wedding.events} guest={guest} showSeats={wedding.show_seat_counts !== false} />
           </div>
         </section>
 

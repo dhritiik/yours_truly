@@ -12,6 +12,7 @@ import { useWedding } from "@/contexts/WeddingContext";
 import TemplatePicker from "./TemplatePicker";
 import PhonePreview from "./PhonePreview";
 import ImageUploader from "./ImageUploader";
+import SheetImportPanel from "./SheetImportPanel";
 import { WeddingData, WeddingEvent, StoryCard, DressCode } from "@/lib/types";
 import { endOfDay } from "@/lib/expiry";
 
@@ -562,6 +563,9 @@ export default function InvitationEditor() {
         {/* Scrollable form */}
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
 
+          {/* ── Fill from the customer's details form (admin only) ── */}
+          <SheetImportPanel />
+
           {/* ── Couple Details ── */}
           <SectionCard title="Couple Details" icon={Sparkles}>
             <div className="grid grid-cols-2 gap-3">
@@ -642,6 +646,13 @@ export default function InvitationEditor() {
               onChange={(v) => updateField("rsvp_enabled", v)}
               label="Enable RSVP"
               hint="Adds an RSVP section to the invite. Responses appear in the Guest List."
+            />
+
+            <Toggle
+              checked={wedding.show_seat_counts !== false}
+              onChange={(v) => updateField("show_seat_counts", v)}
+              label="Show seats per event"
+              hint="Shows each guest how many seats are reserved for them at every event."
             />
 
             <div>

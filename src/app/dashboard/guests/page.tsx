@@ -26,6 +26,8 @@ import {
   type CsvImportResult,
   type ColumnMapping,
 } from "@/lib/csvImporter";
+import { xlsxToCsv } from "@/lib/xlsxToCsv";
+import { withBasePath } from "@/lib/basePath";
 import {
   subscribeToGuests,
   subscribeToPublicRsvps,
@@ -279,15 +281,16 @@ function CsvImportPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [eventSignature]);
 
-  const processFile = (file: File) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const result = parseGuestCsv(e.target?.result as string, events);
+  const processFile = async (file: File) => {
+    try {
+      const text = /\.xlsx$/i.test(file.name) ? await xlsxToCsv(file) : await file.text();
+      const result = parseGuestCsv(text, events);
       setFileName(file.name);
       setParsed(result);
       setMapping(result.mapping);
-    };
-    reader.readAsText(file);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Couldn't read that file");
+    }
   };
 
   const handleDrop = (e: React.DragEvent) => {
@@ -385,12 +388,22 @@ function CsvImportPanel({
           }`}
         >
           <Upload className="h-6 w-6 text-muted-foreground mx-auto mb-2" />
-          <p className="font-sans text-sm text-[hsl(25,30%,20%)] font-medium">Drop your CSV here</p>
+          <p className="font-sans text-sm text-[hsl(25,30%,20%)] font-medium">Drop your Excel (.xlsx) or CSV here</p>
           <p className="font-sans text-xs text-muted-foreground mt-1">
             or click to browse · any column layout works — you&apos;ll map them next
           </p>
-          <input ref={fileRef} type="file" accept=".csv" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) processFile(f); }} />
+          <input ref={fileRef} type="file" accept=".csv,.xlsx" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) processFile(f); }} />
         </div>
+      )}
+
+      {!parsed && (
+        <a
+          href={withBasePath("/Invite-Format.xlsx")}
+          download
+          className="inline-flex items-center gap-1.5 font-sans text-xs text-[hsl(43,75%,40%)] hover:underline"
+        >
+          <Download className="h-3.5 w-3.5" /> Download sample sheet (Invite-Format.xlsx)
+        </a>
       )}
 
       {/* Format hint */}
@@ -1051,7 +1064,7 @@ export default function GuestsPage() {
             onClick={() => setShowImport(!showImport)}
             className={`font-sans text-xs px-3 py-2 rounded-xl border flex items-center gap-1.5 transition-colors ${showImport ? "border-[hsl(43,75%,50%)] bg-[hsl(43,75%,50%)]/5 text-[hsl(43,75%,40%)]" : "border-[#E8E0D8] text-muted-foreground hover:bg-[#F5EFE6]"}`}
           >
-            <Upload className="h-3.5 w-3.5" /> Import CSV
+            <Upload className="h-3.5 w-3.5" /> Import Excel / CSV
           </button>
           <button
             onClick={() => setShowAddModal(true)}
@@ -1082,7 +1095,7 @@ export default function GuestsPage() {
           >
             <div className="rounded-xl border border-[#E8E0D8] bg-white p-4">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="font-sans text-sm font-semibold text-[hsl(25,30%,12%)]">Import from CSV</h3>
+                <h3 className="font-sans text-sm font-semibold text-[hsl(25,30%,12%)]">Import from Excel or CSV</h3>
                 {importing && <span className="font-sans text-xs text-muted-foreground animate-pulse">Importing…</span>}
               </div>
               {wedding ? (
@@ -1140,7 +1153,7 @@ export default function GuestsPage() {
             <Users className="h-8 w-8" style={{ color: "hsl(43,75%,50%)" }} />
           </div>
           <h3 className="font-display text-xl text-[hsl(25,30%,12%)] mb-1">No guests yet</h3>
-          <p className="font-sans text-sm text-muted-foreground max-w-xs">Import your CSV or add guests manually to get started.</p>
+          <p className="font-sans text-sm text-muted-foreground max-w-xs">Import your Excel/CSV or add guests manually to get started.</p>
         </div>
       ) : filtered.length === 0 ? (
         <div className="text-center py-12 font-sans text-sm text-muted-foreground">No guests match your filter.</div>

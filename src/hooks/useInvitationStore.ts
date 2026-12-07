@@ -110,41 +110,48 @@ export function useInvitationStore(customerId: string | null) {
     }).catch(console.error).finally(() => setLoading(false));
   }, [customerId]);
 
-  // Clear any pending debounced save on unmount (or before a new customerId
-  // takes over) so a stale timer doesn't fire a setDoc()/setSaving() call
-  // after the component tree that owns it has gone away.
-  useEffect(() => {
-    return () => {
-      if (saveTimerRef.current) {
-        clearTimeout(saveTimerRef.current);
-        saveTimerRef.current = null;
-      }
-    };
+  // The edit waiting for the debounce timer — written early by flushSave.
+  const pendingRef = useRef<WeddingData | null>(null);
+
+  // Write the pending edit now. Dirty-flag check: skip the write if nothing
+  // changed since the last save (e.g. typing then deleting text).
+  const flushSave = useCallback(async () => {
+    if (saveTimerRef.current) { clearTimeout(saveTimerRef.current); saveTimerRef.current = null; }
+    const data = pendingRef.current;
+    pendingRef.current = null;
+    if (!data || !customerId) return;
+    const serialised = JSON.stringify(data);
+    if (serialised === lastSavedRef.current) return;
+
+    setSaving(true);
+    try {
+      await setDoc(doc(db, "customers", customerId, "invitation", "draft"), data);
+      lastSavedRef.current = serialised;
+    } catch (e) {
+      console.error("Save failed", e);
+    } finally {
+      setSaving(false);
+    }
   }, [customerId]);
 
-  // Debounced save to Firestore with dirty-flag check
+  // Never drop an edit still waiting for the timer: save it when the tab is
+  // hidden/closed, on unmount, or before another customer takes over.
+  useEffect(() => {
+    const onHide = () => { if (document.visibilityState === "hidden") flushSave(); };
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      flushSave();
+    };
+  }, [flushSave]);
+
+  // Debounced save: one Firestore write per pause in editing, not per keystroke.
   const saveToFirestore = useCallback((data: WeddingData) => {
     if (!customerId) return;
+    pendingRef.current = data;
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    saveTimerRef.current = setTimeout(async () => {
-      // Dirty-flag check: skip write if data hasn't changed since last save.
-      // This eliminates wasted Firestore writes from rapid edits that are
-      // immediately reverted (e.g. typing then deleting text).
-      const serialised = JSON.stringify(data);
-      if (serialised === lastSavedRef.current) return;
-
-      setSaving(true);
-      try {
-        const docRef = doc(db, "customers", customerId, "invitation", "draft");
-        await setDoc(docRef, data);
-        lastSavedRef.current = serialised; // mark as saved
-      } catch (e) {
-        console.error("Save failed", e);
-      } finally {
-        setSaving(false);
-      }
-    }, 1200);
-  }, [customerId]);
+    saveTimerRef.current = setTimeout(flushSave, 4000);
+  }, [customerId, flushSave]);
 
   // Update helper for nested couple fields — accepts string or string[] for array fields
   const updateCouple = useCallback((field: keyof WeddingData["couple"], value: string | string[]) => {
@@ -199,6 +206,12 @@ export function useInvitationStore(customerId: string | null) {
       saveToFirestore(next);
       return next;
     });
+  }, [saveToFirestore]);
+
+  // Whole-draft replace, for "Fill from Excel" (see src/lib/invitationSheet.ts).
+  const replaceWedding = useCallback((next: WeddingData) => {
+    setWedding(next);
+    saveToFirestore(next);
   }, [saveToFirestore]);
 
   const addEvent = useCallback(() => {
@@ -292,6 +305,8 @@ export function useInvitationStore(customerId: string | null) {
   const publishInvitation = useCallback(async (): Promise<{ success: boolean; error?: string; slug?: string }> => {
     if (!customerId || !wedding) return { success: false, error: "Not authenticated" };
     if (!wedding.slug?.trim()) return { success: false, error: "Please set an invitation slug (URL path) before publishing." };
+    // A save still waiting on the timer would later overwrite the draft without published_at.
+    await flushSave();
 
     try {
       const normalizedSlug = sanitizeSlug(wedding.slug);
@@ -388,7 +403,7 @@ export function useInvitationStore(customerId: string | null) {
       console.error("Publish failed", e);
       return { success: false, error: "Failed to publish. Please try again." };
     }
-  }, [customerId, wedding]);
+  }, [customerId, wedding, flushSave]);
 
   // Update event ambient effect
   const updateEventAmbientEffect = useCallback((eventId: string, effect: 'petals' | 'lights' | 'rice_roses' | 'stars' | 'none') => {
@@ -453,6 +468,7 @@ export function useInvitationStore(customerId: string | null) {
     updateCouple, 
     updateTemplate, 
     updateField, 
+    replaceWedding,
     addEvent, 
     updateEvent, 
     removeEvent, 
