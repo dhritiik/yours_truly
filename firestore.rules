@@ -80,6 +80,23 @@ service cloud.firestore {
       }
     }
 
+    // ── leads/{id} ───────────────────────────────────────────────────────────
+    // Written anonymously (REST API) by the static prospect scrapbook at
+    // yourstrulyinvites.com/invite/. Anyone may create one small, well-formed
+    // doc; only admins can read or delete them (dashboard → Leads).
+    match /leads/{id} {
+      allow create: if request.resource.data.keys().hasOnly(["name", "whatsapp", "action", "code", "created_at"])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.action in ["whatsapp", "remind"]
+        && (request.resource.data.action != "whatsapp" || "whatsapp" in request.resource.data)
+        && (!("whatsapp" in request.resource.data) || request.resource.data.whatsapp.matches("^[+]?[0-9]{8,15}$"))
+        && (!("code" in request.resource.data) || (request.resource.data.code is string && request.resource.data.code.size() <= 20))
+        && request.resource.data.created_at is timestamp
+        && request.resource.data.created_at > request.time - duration.value(10, "m")
+        && request.resource.data.created_at < request.time + duration.value(10, "m");
+      allow read, delete: if isAdmin();
+    }
+
     // ── wedding_archives/{slug} ──────────────────────────────────────────────
     // Permanent, guest-less copy of a published invitation, served at /{slug}
     // after the live weddings/{slug} docs expire or are deleted by the admin.

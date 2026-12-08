@@ -9,7 +9,7 @@ import { auth } from "@/lib/firebase";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   PencilLine, Users, Send, ChartColumn,
-  LogOut, X, Menu, Sparkles, UserCog, ChevronDown,
+  LogOut, X, Menu, Sparkles, UserCog, ChevronDown, Inbox,
 } from "lucide-react";
 import { useCustomer } from "@/contexts/CustomerContext";
 import { EDITOR_SECTIONS, sectionHref, eventHref, useEditorSection, useEditorEvent } from "./editorSections";
@@ -193,6 +193,9 @@ function Sidebar({ user, onClose }: { user: User; onClose?: () => void }) {
           {isAdmin && (
             <NavItem href="/dashboard/customers" label="Customers" icon={UserCog} onClick={onClose} />
           )}
+          {isAdmin && (
+            <NavItem href="/dashboard/leads" label="Leads" icon={Inbox} onClick={onClose} />
+          )}
         </div>
       </nav>
 
@@ -233,7 +236,8 @@ export default function DashboardShell({ user, children }: DashboardShellProps) 
     !roleLoading &&
     !customersLoading &&
     !selectedCustomerId &&
-    pathname !== "/dashboard/customers";
+    pathname !== "/dashboard/customers" &&
+    pathname !== "/dashboard/leads";
 
   return (
     <div className="min-h-screen bg-[#FDFBF7] flex flex-col">
