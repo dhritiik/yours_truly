@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { signOut } from "firebase/auth";
 import { User } from "firebase/auth";
 import { auth } from "@/lib/firebase";
@@ -12,6 +12,8 @@ import {
   LogOut, X, Menu, Sparkles, UserCog, ChevronDown,
 } from "lucide-react";
 import { useCustomer } from "@/contexts/CustomerContext";
+import { EDITOR_SECTIONS, sectionHref, eventHref, useEditorSection, useEditorEvent } from "./editorSections";
+import { useWedding } from "@/contexts/WeddingContext";
 
 const NAV = [
   { href: "/dashboard/analytics", label: "Insights", icon: ChartColumn },
@@ -110,9 +112,51 @@ function NavItem({
   );
 }
 
+/** The editor's sections, nested under "My Invitation". */
+function EditorSectionLinks({ onClick }: { onClick?: () => void }) {
+  const pathname = usePathname();
+  const active = useEditorSection();
+  const activeEvent = useEditorEvent();
+  const { isAdmin } = useCustomer();
+  const { wedding } = useWedding();
+  const linkCls = (on: boolean) => `flex items-center gap-2 rounded-md px-2.5 py-1.5 font-sans text-[13px] transition-colors ${
+    on ? "bg-[hsl(43,75%,50%)]/10 text-[hsl(43,75%,40%)] font-medium" : "text-[hsl(25,20%,40%)] hover:bg-[#F5EFE6] hover:text-[hsl(25,30%,12%)]"
+  }`;
+  return (
+    <div className="ml-5 pl-2 border-l border-[#E8E0D8] space-y-0.5 py-0.5">
+      {EDITOR_SECTIONS.filter((s) => isAdmin || !("adminOnly" in s)).map(({ id, label, icon: Icon }) => {
+        const onPage = pathname === "/dashboard" && active === id;
+        const isActive = onPage && !(id === "events" && activeEvent);
+        return (
+          <div key={id}>
+            <Link href={sectionHref(id)} onClick={onClick} aria-current={isActive ? "page" : undefined} className={linkCls(isActive)}>
+              <Icon className="h-3.5 w-3.5 shrink-0" />
+              {label}
+            </Link>
+            {id === "events" && !!wedding?.events.length && (
+              <div className="ml-4 pl-2 border-l border-[#E8E0D8] space-y-0.5 py-0.5">
+                {wedding.events.map((e, i) => {
+                  const on = onPage && activeEvent === e.event_id;
+                  return (
+                    <Link key={e.event_id} href={eventHref(e.event_id)} onClick={onClick} aria-current={on ? "page" : undefined}
+                      className={`${linkCls(on)} !text-[12px] !py-1`}>
+                      <span className="truncate">{i + 1}. {e.event_name || "Untitled"}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function Sidebar({ user, onClose }: { user: User; onClose?: () => void }) {
   const router = useRouter();
   const { isAdmin } = useCustomer();
+  const pathname = usePathname();
   const handleSignOut = async () => {
     await signOut(auth);
     router.replace("/sign-in");
@@ -139,7 +183,12 @@ function Sidebar({ user, onClose }: { user: User; onClose?: () => void }) {
         <CustomerSelector />
         <div className="space-y-0.5 px-3">
           {NAV.map((item) => (
-            <NavItem key={item.href} {...item} onClick={onClose} />
+            <div key={item.href}>
+              <NavItem {...item} onClick={onClose} />
+              {/* useSearchParams inside needs a Suspense boundary */}
+              {/* Sections show only while on My Invitation; other pages collapse them. */}
+              {item.href === "/dashboard" && pathname === "/dashboard" && <Suspense><EditorSectionLinks onClick={onClose} /></Suspense>}
+            </div>
           ))}
           {isAdmin && (
             <NavItem href="/dashboard/customers" label="Customers" icon={UserCog} onClick={onClose} />
