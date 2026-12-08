@@ -3,21 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  signInWithPopup,
-  GoogleAuthProvider,
-} from "firebase/auth";
+import { signInWithPopup, GoogleAuthProvider } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 
 const provider = new GoogleAuthProvider();
 
 export default function SignInPage() {
   const router = useRouter();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -29,33 +21,6 @@ export default function SignInPage() {
       router.replace("/dashboard");
     } catch (e: unknown) {
       setError((e as Error).message || "Google sign-in failed.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleEmail = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-    setLoading(true);
-    try {
-      if (mode === "signin") {
-        await signInWithEmailAndPassword(auth, email, password);
-      } else {
-        await createUserWithEmailAndPassword(auth, email, password);
-      }
-      router.replace("/dashboard");
-    } catch (e: unknown) {
-      const msg = (e as { code?: string; message?: string }).code;
-      if (msg === "auth/user-not-found" || msg === "auth/wrong-password") {
-        setError("Incorrect email or password.");
-      } else if (msg === "auth/email-already-in-use") {
-        setError("An account with this email already exists.");
-      } else if (msg === "auth/weak-password") {
-        setError("Password must be at least 6 characters.");
-      } else {
-        setError("Something went wrong. Please try again.");
-      }
     } finally {
       setLoading(false);
     }
@@ -93,29 +58,11 @@ export default function SignInPage() {
           </div>
 
           <div className="px-8 py-8">
-            {/* Tab Toggle */}
-            <div className="flex bg-[#F5EFE6] rounded-full p-1 mb-6 gap-1">
-              {(["signin", "signup"] as const).map((m) => (
-                <button
-                  key={m}
-                  onClick={() => { setMode(m); setError(""); }}
-                  className="flex-1 py-2 rounded-full text-sm font-sans font-semibold transition-all duration-200"
-                  style={
-                    mode === m
-                      ? { background: "white", color: "hsl(25,30%,12%)", boxShadow: "0 1px 6px rgba(0,0,0,0.08)" }
-                      : { color: "hsl(25,10%,45%)" }
-                  }
-                >
-                  {m === "signin" ? "Sign In" : "Create Account"}
-                </button>
-              ))}
-            </div>
-
             {/* Google Button */}
             <button
               onClick={handleGoogle}
               disabled={loading}
-              className="w-full flex items-center justify-center gap-3 py-3 px-4 rounded-xl border border-[#E8E0D8] bg-white hover:bg-[#FDFBF7] transition-colors font-sans text-sm font-medium text-[hsl(25,30%,12%)] mb-5 disabled:opacity-50"
+              className="w-full flex items-center justify-center gap-3 py-3 px-4 rounded-xl border border-[#E8E0D8] bg-white hover:bg-[#FDFBF7] transition-colors font-sans text-sm font-medium text-[hsl(25,30%,12%)] disabled:opacity-50"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24">
                 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -126,74 +73,18 @@ export default function SignInPage() {
               Continue with Google
             </button>
 
-            <div className="flex items-center gap-3 mb-5">
-              <div className="flex-1 h-px bg-[#E8E0D8]" />
-              <span className="font-sans text-xs text-muted-foreground">or with email</span>
-              <div className="flex-1 h-px bg-[#E8E0D8]" />
-            </div>
-
-            {/* Email Form */}
-            <form onSubmit={handleEmail} className="space-y-4">
-              <div>
-                <label className="block font-sans text-xs font-semibold mb-1.5"
-                  style={{ color: "hsl(43,75%,40%)" }}>
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  placeholder="you@example.com"
-                  className="w-full h-11 rounded-xl border border-[#E8E0D8] bg-[#FDFBF7] px-4 font-sans text-sm outline-none transition-all focus:border-[hsl(43,75%,50%)] focus:ring-2 focus:ring-[hsl(43,75%,50%)]/20 placeholder:text-[hsl(25,10%,65%)]"
-                />
-              </div>
-              <div>
-                <label className="block font-sans text-xs font-semibold mb-1.5"
-                  style={{ color: "hsl(43,75%,40%)" }}>
-                  Password
-                </label>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  placeholder="••••••••"
-                  minLength={6}
-                  className="w-full h-11 rounded-xl border border-[#E8E0D8] bg-[#FDFBF7] px-4 font-sans text-sm outline-none transition-all focus:border-[hsl(43,75%,50%)] focus:ring-2 focus:ring-[hsl(43,75%,50%)]/20 placeholder:text-[hsl(25,10%,65%)]"
-                />
-              </div>
-
               <AnimatePresence>
                 {error && (
                   <motion.p
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: "auto" }}
                     exit={{ opacity: 0, height: 0 }}
-                    className="font-sans text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2"
+                    className="mt-4 font-sans text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2"
                   >
                     {error}
                   </motion.p>
                 )}
               </AnimatePresence>
-
-              <motion.button
-                type="submit"
-                disabled={loading}
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.99 }}
-                className="w-full h-11 rounded-xl font-sans font-semibold text-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2"
-                style={{
-                  background: "linear-gradient(135deg, hsl(43,75%,50%), hsl(0,85%,50%))",
-                  color: "white",
-                  boxShadow: "0 4px 20px hsl(43,75%,50%)/0.3",
-                }}
-              >
-                {loading ? (
-                  <div className="w-5 h-5 rounded-full border-2 border-white/30 border-t-white animate-spin" />
-                ) : mode === "signin" ? "Sign In" : "Create Account"}
-              </motion.button>
-            </form>
           </div>
         </div>
 

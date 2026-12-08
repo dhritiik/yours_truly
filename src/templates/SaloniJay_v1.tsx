@@ -59,9 +59,7 @@ const EventCard = React.forwardRef(function EventCard(
     setFlippedState: (val: boolean) => setIsFlipped(val),
   }), []);
   
-  const isMameru = event.event_name.toLowerCase().includes('mameru');
-
-  const handleVenueClick = (e: React.MouseEvent) => {
+const handleVenueClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (event.maps_url) window.open(event.maps_url, '_blank');
   };
@@ -72,25 +70,25 @@ const EventCard = React.forwardRef(function EventCard(
   return (
     <motion.div
       className="w-full z-10 cursor-pointer"
-      // Original card height is unchanged; dress code only ADDS extra room.
-      style={{ height: `${(isMameru ? 32 : 30) + (event.dress_code?.enabled ? (event.dress_code.image_url ? 16 : 12) : 0)}rem` }}
+      // Height follows the details side (back face); min keeps short cards from looking cramped.
+      style={{ minHeight: "18rem" }}
       onClick={() => { setIsFlipped(!isFlipped); onUserInteraction(event.event_id); }}
       whileHover={{ scale: 1.05 }}
       transition={{ type: "spring", stiffness: 300 }}
     >
       <motion.div
-        className="relative w-full h-full"
+        className="relative w-full h-full grid"
         initial={false}
         animate={{ rotateY: isFlipped ? 180 : 0 }}
         transition={{ duration: 0.6 }}
         style={{ transformStyle: "preserve-3d" }}
       >
         <motion.div
-          className="absolute w-full h-full bg-cream rounded-lg overflow-hidden invitation-shadow"
-          style={{ backfaceVisibility: "hidden" }}
+          className="relative w-full h-full bg-cream rounded-lg overflow-hidden invitation-shadow"
+          style={{ backfaceVisibility: "hidden", gridArea: "1 / 1" }}
         >
           {event.image_url ? (
-            <img src={cldImagePreset(event.image_url, "card")} alt={event.event_name} loading="lazy" decoding="async" className="w-full h-full object-cover object-bottom" />
+            <img src={cldImagePreset(event.image_url, "card")} alt={event.event_name} loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover object-bottom" />
           ) : (
             <div className="w-full h-full bg-gradient-to-br from-gold/20 to-sage/20 flex items-center justify-center">
               <p className="text-center text-muted-foreground font-display text-xl">{event.event_name}</p>
@@ -99,8 +97,8 @@ const EventCard = React.forwardRef(function EventCard(
         </motion.div>
 
         <motion.div
-          className="absolute w-full h-full bg-cream rounded-lg p-4 sm:p-6 invitation-shadow flex flex-col overflow-y-auto"
-          style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
+          className="relative w-full bg-cream rounded-lg p-4 sm:p-6 invitation-shadow flex flex-col"
+          style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)", gridArea: "1 / 1" }}
         >
           <div className="flex flex-col items-center justify-center mb-4">
             <span className="font-display text-black text-md mb-1">{event.date_display}</span>
@@ -341,7 +339,7 @@ const EventTimeline = ({ events, filteredEventIds, guestCountText, onThemeChange
                     return (
                       <div key={event.event_id} className="w-full flex flex-col items-center">
                         <motion.div
-                          className={`relative flex items-center justify-center gap-6 md:gap-0 ${
+                          className={`relative w-full flex items-center justify-center gap-6 md:gap-0 ${
                             eventIndex % 2 === 0 ? "md:flex-row" : "md:flex-row-reverse"
                           }`}
                           initial={{ opacity: 0, y: 30 }}
@@ -352,7 +350,7 @@ const EventTimeline = ({ events, filteredEventIds, guestCountText, onThemeChange
                           <div
                             data-event-id={event.event_id}
                             ref={(el) => { elementRefs.current[event.event_id] = el; }}
-                            className={`w-80 md:w-96 z-10 relative mx-auto ${eventIndex % 2 === 0 ? "md:mr-auto" : "md:ml-auto"}`}
+                            className={`w-full max-w-80 md:max-w-96 z-10 relative mx-auto ${eventIndex % 2 === 0 ? "md:mr-auto" : "md:ml-auto"}`}
                           >
                             <EventCard ref={cardApiRefs.current[event.event_id]} event={event} guestCountSuffix={guestCountText || null} onUserInteraction={handleUserInteraction} eventSeats={showSeats ? eventSeats : undefined} customNote={guest?.custom_note} />
                             <p
