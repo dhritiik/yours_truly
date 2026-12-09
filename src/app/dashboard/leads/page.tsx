@@ -2,23 +2,28 @@
 
 import { useEffect, useState } from "react";
 import { collection, deleteDoc, doc, getDocs, limit, orderBy, query, Timestamp } from "firebase/firestore";
-import { MessageCircle, BellRing, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { useCustomer } from "@/contexts/CustomerContext";
 
 /**
- * Leads captured by the static prospect scrapbook (landing /invite/):
- *  - action "whatsapp": they left their WhatsApp number
- *  - action "remind":   they tapped "Remind me tomorrow"
+ * Leads captured by the static prospect scrapbook (landing /invite/).
+ * One doc per prospect; each action they take stamps its own field.
  */
 interface Lead {
   id: string;
   name: string;
-  action: "whatsapp" | "remind";
   whatsapp?: string;
   code?: string;
   created_at?: Timestamp;
+  updated_at?: Timestamp;
+  dm_at?: Timestamp;        // tapped "DM us" on Instagram
+  remind_at?: Timestamp;    // tapped "Remind me tomorrow"
+  whatsapp_at?: Timestamp;  // left their WhatsApp number
 }
+
+const when = (t?: Timestamp) =>
+  t?.toDate().toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) ?? "";
 
 // shortcut: a bare 10-digit number is assumed to be Indian (+91); ask for country code if you sell abroad.
 const waLink = (num: string, name: string) => {
@@ -28,6 +33,12 @@ const waLink = (num: string, name: string) => {
   return `https://wa.me/${full}?text=${encodeURIComponent(text)}`;
 };
 
+const Badge = ({ children, color }: { children: React.ReactNode; color: string }) => (
+  <span className="inline-flex items-center rounded-full px-2 py-0.5 font-sans text-[11px] font-medium" style={{ background: color + "1f", color }}>
+    {children}
+  </span>
+);
+
 export default function LeadsPage() {
   const { isAdmin, roleLoading } = useCustomer();
   const [leads, setLeads] = useState<Lead[] | null>(null);
@@ -35,7 +46,7 @@ export default function LeadsPage() {
 
   useEffect(() => {
     if (!isAdmin) return;
-    getDocs(query(collection(db, "leads"), orderBy("created_at", "desc"), limit(300)))
+    getDocs(query(collection(db, "leads"), orderBy("updated_at", "desc"), limit(300)))
       .then((snap) => setLeads(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Lead, "id">) }))))
       .catch((e) => {
         console.error(e);
@@ -66,7 +77,7 @@ export default function LeadsPage() {
       <div>
         <h1 className="font-display text-2xl text-[hsl(25,30%,12%)]">Leads</h1>
         <p className="font-sans text-sm text-muted-foreground mt-0.5">
-          Prospects who left their WhatsApp number or asked for a reminder in the scrapbook invite.
+          Prospects who tapped DM, asked for a reminder or left their WhatsApp in the scrapbook invite. Newest activity first.
         </p>
       </div>
 
@@ -78,35 +89,40 @@ export default function LeadsPage() {
 
       <ul className="space-y-2">
         {leads?.map((l) => (
-          <li key={l.id} className="flex items-center gap-3 rounded-xl border border-[#E8E0D8] bg-white p-3.5">
-            <div
-              className="h-9 w-9 shrink-0 rounded-full flex items-center justify-center"
-              style={{ background: l.action === "whatsapp" ? "#25d36622" : "hsl(43,75%,50%,.15)" }}
-            >
-              {l.action === "whatsapp" ? <MessageCircle className="h-4 w-4 text-[#128c4b]" /> : <BellRing className="h-4 w-4 text-[hsl(43,75%,38%)]" />}
+          <li key={l.id} className="rounded-xl border border-[#E8E0D8] bg-white p-3.5">
+            <div className="flex items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="font-sans text-sm font-semibold text-[hsl(25,30%,12%)] truncate">{l.name}</p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {l.dm_at && <Badge color="#c13584">📩 Tapped DM · {when(l.dm_at)}</Badge>}
+                  {l.whatsapp && <Badge color="#128c4b">💬 {l.whatsapp}</Badge>}
+                  {l.remind_at && <Badge color="#a77a1c">⏰ Remind me · {when(l.remind_at)}</Badge>}
+                  {l.code && <Badge color="#8a7f74">🎁 {l.code}</Badge>}
+                </div>
+                {l.dm_at && (
+                  <p className="mt-1.5 font-sans text-[11px] text-muted-foreground">
+                    Look in your Instagram inbox for a message mentioning “{l.name}”, that&apos;s their account.
+                  </p>
+                )}
+                <p className="mt-1 font-sans text-[11px] text-muted-foreground">First seen {when(l.created_at)}</p>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                {l.whatsapp && (
+                  <a
+                    href={waLink(l.whatsapp, l.name)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-sans text-xs font-semibold px-3 py-2 rounded-lg text-white"
+                    style={{ background: "#25d366" }}
+                  >
+                    Message
+                  </a>
+                )}
+                <button onClick={() => remove(l.id)} aria-label={`Delete lead ${l.name}`} className="p-2 rounded-lg text-muted-foreground hover:bg-[#FEF2F2] hover:text-red-600">
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="font-sans text-sm font-semibold text-[hsl(25,30%,12%)] truncate">{l.name}</p>
-              <p className="font-sans text-xs text-muted-foreground">
-                {l.action === "whatsapp" ? `WhatsApp: ${l.whatsapp}` : "Tapped “Remind me tomorrow”, DM them tomorrow"}
-                {l.code && ` · code ${l.code}`}
-                {l.created_at && ` · ${l.created_at.toDate().toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}`}
-              </p>
-            </div>
-            {l.whatsapp && (
-              <a
-                href={waLink(l.whatsapp, l.name)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-sans text-xs font-semibold px-3 py-2 rounded-lg text-white shrink-0"
-                style={{ background: "#25d366" }}
-              >
-                Message
-              </a>
-            )}
-            <button onClick={() => remove(l.id)} aria-label={`Delete lead ${l.name}`} className="p-2 rounded-lg text-muted-foreground hover:bg-[#FEF2F2] hover:text-red-600">
-              <Trash2 className="h-4 w-4" />
-            </button>
           </li>
         ))}
       </ul>

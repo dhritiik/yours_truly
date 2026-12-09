@@ -82,18 +82,25 @@ service cloud.firestore {
 
     // ── leads/{id} ───────────────────────────────────────────────────────────
     // Written anonymously (REST API) by the static prospect scrapbook at
-    // yourstrulyinvites.com/invite/. Anyone may create one small, well-formed
-    // doc; only admins can read or delete them (dashboard → Leads).
+    // yourstrulyinvites.com/invite/. One doc per prospect (random id kept in
+    // their browser): each action (DM tap, reminder, WhatsApp number) merges
+    // into it. Only admins can read or delete them (dashboard → Leads).
+    function validLead(d) {
+      return d.keys().hasOnly(["name", "whatsapp", "code", "created_at", "updated_at", "dm_at", "remind_at", "whatsapp_at"])
+        && d.name is string && d.name.size() <= 40
+        && (!("whatsapp" in d) || (d.whatsapp is string && d.whatsapp.matches("^[+]?[0-9]{8,15}$")))
+        && (!("code" in d) || (d.code is string && d.code.size() <= 20))
+        && d.created_at is timestamp && d.updated_at is timestamp
+        && (!("dm_at" in d) || d.dm_at is timestamp)
+        && (!("remind_at" in d) || d.remind_at is timestamp)
+        && (!("whatsapp_at" in d) || d.whatsapp_at is timestamp);
+    }
     match /leads/{id} {
-      allow create: if request.resource.data.keys().hasOnly(["name", "whatsapp", "action", "code", "created_at"])
-        && request.resource.data.name is string && request.resource.data.name.size() <= 40
-        && request.resource.data.action in ["whatsapp", "remind"]
-        && (request.resource.data.action != "whatsapp" || "whatsapp" in request.resource.data)
-        && (!("whatsapp" in request.resource.data) || request.resource.data.whatsapp.matches("^[+]?[0-9]{8,15}$"))
-        && (!("code" in request.resource.data) || (request.resource.data.code is string && request.resource.data.code.size() <= 20))
-        && request.resource.data.created_at is timestamp
+      allow create: if validLead(request.resource.data)
         && request.resource.data.created_at > request.time - duration.value(10, "m")
         && request.resource.data.created_at < request.time + duration.value(10, "m");
+      allow update: if validLead(request.resource.data)
+        && request.resource.data.created_at == resource.data.created_at;
       allow read, delete: if isAdmin();
     }
 
