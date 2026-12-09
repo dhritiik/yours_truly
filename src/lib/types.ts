@@ -50,8 +50,9 @@ export interface Guest {
    * Human-readable URL segment, e.g. "priya-aunty". Derived from `name` at
    * creation time and de-duplicated against sibling guests (see
    * generateGuestSlug in guestService.ts). This is what the public guest
-   * document is keyed by (weddings/{slug}/guests/{guest_slug}) and what
-   * appears in the personalized invite link: /{slug}/{guest_slug}.
+   * document is keyed by, together with link_key
+   * (weddings/{slug}/guests/{link_key}_{guest_slug}, see publicGuestId), and
+   * what appears in the personalized link: /{slug}/{link_key}/{guest_slug}.
    * Optional only for backward compat with guest docs created before this
    * field existed — those guests won't have a personalized path link.
    */
@@ -86,7 +87,7 @@ export interface AppUser {
   display_name?: string;
   photo_url?: string;
   created_at: string;         // ISO timestamp of account creation
-  plan: "free" | "pro";       // Stripe plan tier
+  plan?: "free" | "pro";      // Stripe plan tier — never client-written (firestore.rules)
   invitation_slug?: string;   // Slug of their active invitation
   /**
    * "admin" — manages all customer (bride/groom) records from the dashboard.

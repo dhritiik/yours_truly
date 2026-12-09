@@ -3,7 +3,7 @@
  * Firestore CRUD for the guest list.
  *
  * Private path (draft): customers/{customer_id}/guests/{guest_id}
- * Public path (live):   weddings/{slug}/guests/{guest_id}
+ * Public path (live):   weddings/{slug}/guests/{link_key}_{guest_slug}  (publicGuestId)
  *
  * Architecture:
  * - Private collection is the single source of truth for guest data.
@@ -26,7 +26,6 @@ import {
   doc,
   setDoc,
   getDocs,
-  deleteDoc,
   writeBatch,
   query,
   orderBy,
@@ -60,11 +59,30 @@ export const guestCollectionPath = (customerId: string) =>
 export const guestDocPath = (customerId: string, guestId: string) =>
   doc(db, "customers", customerId, "guests", guestId);
 
-// NOTE: keyed by guest_slug (not guest_id) — see generateGuestSlug below.
-// This lets the guest-facing page do a direct getDoc() using the readable
-// slug straight out of the URL, with no separate lookup/list step needed.
-export const publicGuestPath = (slug: string, guestSlug: string) =>
-  doc(db, "weddings", slug, "guests", guestSlug);
+/**
+ * Id of a guest's public doc: "{link_key}_{guest_slug}". Anyone may read a
+ * single public guest doc (the invite page has no login), so the id itself
+ * must carry the link's secret — a bare "priya-aunty" could be guessed.
+ * The invite page builds the same id from its URL /{slug}/{link_key}/{guest_slug}.
+ * "_" never appears in either part (hex key, slugifyName), so it can't collide.
+ * Guests without a link_key (pre-secret) keep their bare slug / guest_id.
+ */
+export function publicGuestId(g: Pick<Guest, "guest_id" | "guest_slug" | "link_key">): string {
+  const key = legacyPublicGuestId(g);
+  return g.link_key ? `${g.link_key}_${key}` : key;
+}
+
+/**
+ * The id public guest docs had before publicGuestId. Such docs live on until
+ * their wedding is republished (publishGuestList moves them), so readers and
+ * writers still fall back to it.
+ * shortcut: remove the fallbacks once every live wedding has been republished.
+ */
+export const legacyPublicGuestId = (g: Pick<Guest, "guest_id" | "guest_slug">) =>
+  g.guest_slug?.trim() || g.guest_id;
+
+export const publicGuestPath = (slug: string, docId: string) =>
+  doc(db, "weddings", slug, "guests", docId);
 
 export const publicGuestCollectionPath = (slug: string) =>
   collection(db, "weddings", slug, "guests");
@@ -104,8 +122,8 @@ export function generateGuestSlug(name: string, existingSlugs: Set<string>): str
   return `${base}-${n}`;
 }
 
-/** Fresh secret for a guest's link — see Guest.link_key. */
-export const newLinkKey = () => crypto.randomUUID().slice(0, 8);
+/** Fresh secret for a guest's link — see Guest.link_key. 16 hex chars (~60 random bits). */
+export const newLinkKey = () => crypto.randomUUID().replace(/-/g, "").slice(0, 16);
 
 // ── Privacy: public guest shape ───────────────────────────────────────────────
 
@@ -160,21 +178,36 @@ export function subscribeToGuests(
   });
 }
 
+export type RsvpState = { rsvp_status: Guest["rsvp_status"]; rsvp_updated_at?: string };
+
 /**
- * Realtime map of guest_slug -> RSVP state from the PUBLIC guest collection,
- * where guest responses are written. Overlay this on the private list.
+ * guest_id -> the guest's actual answer, from PUBLIC guest docs (where guests
+ * write their RSVP). Keyed by guest_id, not doc id: the doc id changes with
+ * the link_key. "Pending" is not an answer and is left out. If a guest has two
+ * docs (mid-migration), the most recent answer wins.
+ */
+export function rsvpsByGuestId(publicDocs: Guest[]): Map<string, RsvpState> {
+  const m = new Map<string, RsvpState>();
+  for (const g of publicDocs) {
+    if (!g.guest_id || !g.rsvp_status || g.rsvp_status === "Pending") continue;
+    const prev = m.get(g.guest_id);
+    if (!prev || (g.rsvp_updated_at ?? "") > (prev.rsvp_updated_at ?? "")) {
+      m.set(g.guest_id, { rsvp_status: g.rsvp_status, rsvp_updated_at: g.rsvp_updated_at });
+    }
+  }
+  return m;
+}
+
+/**
+ * Realtime map of guest_id -> RSVP answer from the PUBLIC guest collection.
+ * Overlay this on the private list.
  */
 export function subscribeToPublicRsvps(
   slug: string,
-  callback: (m: Map<string, { rsvp_status: Guest["rsvp_status"]; rsvp_updated_at?: string }>) => void
+  callback: (m: Map<string, RsvpState>) => void
 ): Unsubscribe {
   return onSnapshot(publicGuestCollectionPath(slug), (snap) => {
-    const m = new Map<string, { rsvp_status: Guest["rsvp_status"]; rsvp_updated_at?: string }>();
-    snap.docs.forEach((d) => {
-      const g = d.data() as Guest;
-      if (g.rsvp_status) m.set(d.id, { rsvp_status: g.rsvp_status, rsvp_updated_at: g.rsvp_updated_at });
-    });
-    callback(m);
+    callback(rsvpsByGuestId(snap.docs.map((d) => d.data() as Guest)));
     // On error report nothing: an empty map would read as "nobody has RSVP'd".
   }, (e) => console.warn("Live RSVPs unavailable:", e));
 }
@@ -189,16 +222,19 @@ export async function saveGuest(uid: string, guest: Guest): Promise<void> {
 /**
  * Batch-write an array of new guests (e.g. from CSV import) to the private collection.
  * Uses chunked batches to support 500+ guests safely.
+ * `takenSlugs`: guest slugs already in this wedding (when appending to an
+ * existing list), so a new "Priya" becomes "priya-2" instead of a duplicate.
  * Returns the complete Guest objects with their assigned IDs.
  */
 export async function importGuests(
   uid: string,
   weddingId: string,
-  guests: Omit<Guest, "guest_id" | "guest_slug">[]
+  guests: Omit<Guest, "guest_id" | "guest_slug">[],
+  takenSlugs: Iterable<string> = []
 ): Promise<Guest[]> {
   const saved: Guest[] = [];
   const ops: Array<(batch: WriteBatch) => void> = [];
-  const usedSlugs = new Set<string>();
+  const usedSlugs = new Set<string>(takenSlugs);
 
   for (const g of guests) {
     const id = crypto.randomUUID();
@@ -220,20 +256,18 @@ export async function updateGuest(uid: string, guest: Guest): Promise<void> {
 
 /**
  * Delete a guest from the private list AND the public collection.
- * Always pass `slug` + `guestSlug` if the invitation is published — keeps
- * both in sync and avoids orphaned guest documents in the public collection.
+ * Always pass `slug` if the invitation is published — keeps both in sync and
+ * avoids orphaned guest documents in the public collection.
  */
-export async function deleteGuest(
-  uid: string,
-  guestId: string,
-  slug?: string,
-  guestSlug?: string
-): Promise<void> {
-  const ops: Promise<void>[] = [deleteDoc(guestDocPath(uid, guestId))];
-  if (slug?.trim() && guestSlug?.trim()) {
-    ops.push(deleteDoc(publicGuestPath(slug, guestSlug)));
+export async function deleteGuest(uid: string, guest: Guest, slug?: string): Promise<void> {
+  const batch = writeBatch(db);
+  batch.delete(guestDocPath(uid, guest.guest_id));
+  if (slug?.trim()) {
+    for (const id of new Set([publicGuestId(guest), legacyPublicGuestId(guest)])) {
+      batch.delete(publicGuestPath(slug, id));
+    }
   }
-  await Promise.all(ops);
+  await batch.commit();
 }
 
 /**
@@ -268,20 +302,41 @@ export async function clearGuests(uid: string, slug?: string): Promise<void> {
  * Use this for individual guest adds/edits — it's an O(1) operation
  * vs publishGuestList which was O(N×3) for every single change.
  *
- * The guest object already has the correct rsvp_status because the RSVP
- * route writes to both private and public simultaneously.
+ * Pass `previous` (the guest before the edit) when editing: a new link_key
+ * gives the doc a new id, and the old doc is deleted in the same batch so the
+ * old link stops working. The guest object must already carry the live RSVP
+ * (the Guest List overlays it), since this overwrites the public doc.
  */
 export async function syncSingleGuestToPublic(
   slug: string,
   guest: Guest,
-  endDate?: string
+  endDate?: string,
+  previous?: Guest
 ): Promise<void> {
   if (!slug.trim()) return;
-  // Guests created before guest_slug existed fall back to guest_id so they
-  // still publish (just without a pretty URL) rather than silently no-op.
-  const key = guest.guest_slug?.trim() || guest.guest_id;
+  const id = publicGuestId(guest);
+  const batch = writeBatch(db);
   // Strip phone_number — it must never appear in the public collection
-  await setDoc(publicGuestPath(slug, key), { ...toPublicGuest(guest), ...expiryStamp(endDate) });
+  batch.set(publicGuestPath(slug, id), { ...toPublicGuest(guest), ...expiryStamp(endDate) });
+  if (previous) {
+    for (const old of new Set([publicGuestId(previous), legacyPublicGuestId(previous)])) {
+      if (old !== id) batch.delete(publicGuestPath(slug, old));
+    }
+  }
+  await batch.commit();
+}
+
+/**
+ * Add new guests (already saved privately, e.g. a CSV append) to the public
+ * collection without touching anyone else's doc. Chunked for 500+ guests.
+ */
+export async function addGuestsToPublic(slug: string, guests: Guest[], endDate?: string): Promise<void> {
+  if (!slug.trim()) return;
+  await commitInChunks(
+    guests.map((g) => (batch) =>
+      batch.set(publicGuestPath(slug, publicGuestId(g)), { ...toPublicGuest(g), ...expiryStamp(endDate) })
+    )
+  );
 }
 
 /**
@@ -301,46 +356,20 @@ export async function publishGuestList(uid: string, slug: string, endDate?: stri
     getDocs(publicGuestCollectionPath(slug)),
   ]);
 
-  // Build a map of guest responses from public — we never want to lose these.
-  type RsvpState = {
-    rsvp_status: Guest["rsvp_status"];
-    rsvp_updated_at?: string;
-  };
-  const publicRsvpMap = new Map<string, RsvpState>();
-  publicSnap.docs.forEach((d) => {
-    const data = d.data() as Guest & { rsvp_updated_at?: string };
-    if (data.rsvp_status && data.rsvp_status !== "Pending") {
-      publicRsvpMap.set(d.id, {
-        rsvp_status: data.rsvp_status,
-        rsvp_updated_at: data.rsvp_updated_at,
-      });
-    }
-  });
+  // Guest responses from public, by guest_id — we never want to lose these,
+  // even when a doc moves to a new id (legacy slug id -> publicGuestId).
+  const publicRsvpMap = rsvpsByGuestId(publicSnap.docs.map((d) => d.data() as Guest));
 
-  const privateGuestIds = new Set(privateSnap.docs.map((d) => d.id));
   const allOps: Array<(batch: WriteBatch) => void> = [];
 
-  // Step 1: Delete public guests that no longer exist in private.
-  // Public docs are keyed by guest_slug, so match against the private
-  // guest's own guest_slug (falling back to guest_id for legacy guests).
-  const privateSlugKeys = new Set(
-    privateSnap.docs.map((d) => {
-      const data = d.data() as Guest;
-      return data.guest_slug?.trim() || data.guest_id;
-    })
-  );
-  publicSnap.docs.forEach((d) => {
-    if (!privateSlugKeys.has(d.id)) {
-      allOps.push((batch) => batch.delete(d.ref));
-    }
-  });
-
-  // Step 2: Upsert all private guests into public.
-  // - Strip phone_number (privacy — public collection must not store phone numbers)
-  // - Merge preserved RSVP state if guest has already responded
+  // Step 1: work out every private guest's public doc.
   // - Assign a guest_slug on the fly for any legacy guest that predates it,
   //   de-duplicated against slugs already used in this wedding.
-  const usedSlugs = new Set(privateSlugKeys);
+  // - Guests from before link secrets get one now. Write it (and any new
+  //   slug) back to the private doc too, or the dashboard keeps showing the
+  //   old link — whose secret no longer matches once this one is set.
+  const usedSlugs = new Set(privateSnap.docs.map((d) => legacyPublicGuestId(d.data() as Guest)));
+  const wanted = new Map<string, PublicGuest>();
   privateSnap.docs.forEach((d) => {
     const privateData = d.data() as Guest;
     let slugKey = privateData.guest_slug?.trim();
@@ -349,21 +378,29 @@ export async function publishGuestList(uid: string, slug: string, endDate?: stri
       slugKey = generateGuestSlug(privateData.name, usedSlugs);
       usedSlugs.add(slugKey);
     }
-    // Guests from before link secrets get one now. Write it (and any new
-    // slug) back to the private doc too, or the dashboard keeps showing the
-    // old link — whose secret no longer matches once this one is set.
     const linkKey = privateData.link_key || newLinkKey();
     if (linkKey !== privateData.link_key || slugKey !== privateData.guest_slug) {
       allOps.push((batch) => batch.update(d.ref, { link_key: linkKey, guest_slug: slugKey }));
     }
-    const preservedRsvp = publicRsvpMap.get(slugKey);
-    const ref = publicGuestPath(slug, slugKey);
+    // Strip phone_number; keep the guest's own answer if they already replied.
+    const publicData: PublicGuest = {
+      ...toPublicGuest(privateData),
+      guest_slug: slugKey,
+      link_key: linkKey,
+      ...publicRsvpMap.get(privateData.guest_id),
+    };
+    wanted.set(publicGuestId(publicData), publicData);
+  });
 
-    const publicData: PublicGuest & { rsvp_updated_at?: string } = preservedRsvp
-      ? { ...toPublicGuest(privateData), guest_slug: slugKey, link_key: linkKey, ...preservedRsvp }
-      : { ...toPublicGuest(privateData), guest_slug: slugKey, link_key: linkKey };
+  // Step 2: delete public docs that aren't wanted any more — guests removed
+  // from the private list, and docs still under an old (guessable) id.
+  publicSnap.docs.forEach((d) => {
+    if (!wanted.has(d.id)) allOps.push((batch) => batch.delete(d.ref));
+  });
 
-    allOps.push((batch) => batch.set(ref, { ...publicData, ...expiryStamp(endDate) }));
+  // Step 3: upsert every wanted public doc.
+  wanted.forEach((data, id) => {
+    allOps.push((batch) => batch.set(publicGuestPath(slug, id), { ...data, ...expiryStamp(endDate) }));
   });
 
   await commitInChunks(allOps);
@@ -376,16 +413,14 @@ export async function publishGuestList(uid: string, slug: string, endDate?: stri
  *
  * Format: /i/{slug}/{link_key}/{guest_slug}
  *
- * link_key is the guest's secret: the invite page refuses the link unless it
- * matches, and caches the guest's data under it. It changes on every edit,
- * so the old link stops working — re-send the link after editing a guest.
+ * link_key is the guest's secret: the public guest doc's id is
+ * "{link_key}_{guest_slug}" (publicGuestId), so only someone holding the link
+ * can read it, and the page caches the guest's data under it. It changes on
+ * every edit, so the old link stops working — re-send the link after editing.
  *
- * The guest_slug is a recognizable, human-readable identifier (e.g.
- * "priya-aunty") rather than a secret token — the public guest document is
- * keyed by this same slug, so the invite page can resolve it with a single
- * direct getDoc() call. This trades link secrecy for readability; the guest
- * list itself is still protected from enumeration because Firestore `list`
- * is restricted to the wedding owner (only single-document `get` is open).
+ * The guest_slug is the recognizable, human-readable part (e.g.
+ * "priya-aunty"). Firestore `list` is admin-only, so the guest list can't be
+ * enumerated either.
  *
  * Falls back to the old token-based query format if guest_slug hasn't been
  * assigned yet (guests created before this field existed).

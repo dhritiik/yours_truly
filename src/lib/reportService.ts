@@ -2,17 +2,19 @@
  * reportService.ts
  * wedding_reports/{slug} — one consolidated report per published wedding.
  *
- * Kept current by small increments at every place a number changes (guest
- * added / edited / removed here in the dashboard, RSVP in RsvpSection), so
- * reading it never needs a recount. Publishing recounts once and overwrites,
- * which also repairs any drift. deleteCustomerData() freezes it (`final`)
- * before the guest data goes; firestore.rules then rejects further changes.
+ * Kept current by small increments where the dashboard changes a guest
+ * (added / edited / removed). Guests' RSVPs are NOT written here (guests may
+ * not write reports): the Guest List page repairs the counters from live
+ * RSVPs, Insights → Refresh recounts, and the shared /report page counts the
+ * public guest docs on every view (countPublicGuests). Publishing recounts
+ * once and overwrites. deleteCustomerData() freezes it (`final`) before the
+ * guest data goes; firestore.rules then rejects further changes.
  */
 import { doc, setDoc, updateDoc, getDocs, deleteDoc, increment, onSnapshot, FieldValue, Unsubscribe } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Customer, Guest, WeddingReport } from "@/lib/types";
 import { updateCustomer } from "@/lib/customerService";
-import { clearGuests, guestCollectionPath, publicGuestCollectionPath } from "@/lib/guestService";
+import { clearGuests, guestCollectionPath, publicGuestCollectionPath, rsvpsByGuestId } from "@/lib/guestService";
 
 type Counts = Pick<WeddingReport, "invites" | "accepted" | "declined" | "pending"> & {
   event_seats: Record<string, number>;
@@ -95,16 +97,26 @@ export async function recountGuests(customerId: string, slug: string): Promise<C
   ]);
   // Guests write their RSVP to the public doc, so an actual answer there wins
   // (same rule as the Guest List screen: a public "Pending" doesn't override).
-  const rsvps = new Map(
-    publicSnap.docs
-      .map((d) => [d.id, (d.data() as Guest).rsvp_status] as const)
-      .filter(([, s]) => s && s !== "Pending")
-  );
+  const rsvps = rsvpsByGuestId(publicSnap.docs.map((d) => d.data() as Guest));
   return countGuests(
     privateSnap.docs.map((d) => {
       const g = d.data() as Guest;
-      return { ...g, rsvp_status: rsvps.get(g.guest_slug || g.guest_id) ?? g.rsvp_status };
+      return { ...g, rsvp_status: rsvps.get(g.guest_id)?.rsvp_status ?? g.rsvp_status };
     })
+  );
+}
+
+/**
+ * Live counts from the PUBLIC guest docs alone — they mirror the guest list
+ * and hold the RSVPs. Used by the shared /report page (server, firebase-admin),
+ * since guests no longer write report counters themselves. One guest per
+ * guest_id, even if an old-id doc is still around mid-migration.
+ */
+export function countPublicGuests(publicDocs: Guest[]): Counts {
+  const rsvps = rsvpsByGuestId(publicDocs);
+  const byId = new Map(publicDocs.filter((g) => g.guest_id).map((g) => [g.guest_id, g]));
+  return countGuests(
+    [...byId.values()].map((g) => ({ ...g, rsvp_status: rsvps.get(g.guest_id)?.rsvp_status ?? g.rsvp_status }))
   );
 }
 

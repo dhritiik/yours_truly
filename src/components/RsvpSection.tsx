@@ -8,13 +8,10 @@
  */
 
 import { useState } from "react";
-import { doc, updateDoc, increment } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { updateDoc } from "firebase/firestore";
 import type { WeddingData, Guest } from "@/lib/types";
 import { patchCachedGuest } from "@/lib/guestCache";
-
-// rsvp_status -> counter field on wedding_reports/{slug}
-const KEY = { Pending: "pending", Accepted: "accepted", Declined: "declined" } as const;
+import { publicGuestId, legacyPublicGuestId, publicGuestPath } from "@/lib/guestService";
 
 type Variant = "classic" | "royal";
 
@@ -62,24 +59,21 @@ export default function RsvpSection({ wedding, guest, variant = "classic" }: {
     setBusy(true); setError("");
     try {
       // Straight to Firestore (no API route). firestore.rules lets anyone change
-      // only rsvp_status / rsvp_updated_at on an unexpired guest doc.
+      // only rsvp_status / rsvp_updated_at on an unexpired guest doc. The
+      // report counts follow from these docs (see reportService.ts).
       const now = new Date().toISOString();
-      const guestKey = guest.guest_slug || guest.guest_id;
-      await updateDoc(doc(db, "weddings", wedding.slug, "guests", guestKey), {
-        rsvp_status: choice,
-        rsvp_updated_at: now,
-      });
-      // Else a reload would show the old answer and move the counters twice.
-      patchCachedGuest(wedding.slug, guestKey, { rsvp_status: choice, rsvp_updated_at: now });
-      // Move this invite between the report's counters. Best-effort: the RSVP
-      // is already saved; a missing/frozen report must not fail it, and any
-      // drift is fixed by the dashboard's Refresh / Guest List self-heal.
-      const prev = KEY[status], next = KEY[choice];
-      if (prev !== next) {
-        updateDoc(doc(db, "wedding_reports", wedding.slug), {
-          [prev]: increment(-1), [next]: increment(1), updated_at: now,
-        }).catch(() => {});
+      const answer = { rsvp_status: choice, rsvp_updated_at: now };
+      const id = publicGuestId(guest), legacyId = legacyPublicGuestId(guest);
+      try {
+        await updateDoc(publicGuestPath(wedding.slug, id), answer);
+      } catch (e) {
+        // Wedding not republished since link secrets moved into the doc id:
+        // the doc still sits under its old id (see legacyPublicGuestId).
+        if (legacyId === id) throw e;
+        await updateDoc(publicGuestPath(wedding.slug, legacyId), answer);
       }
+      // Else a reload would show the old answer. Cached under the URL's guest slug.
+      patchCachedGuest(wedding.slug, legacyId, answer);
       setStatus(choice); setEditing(false);
     } catch {
       setError("Sorry, we couldn't save your response. Please try again.");

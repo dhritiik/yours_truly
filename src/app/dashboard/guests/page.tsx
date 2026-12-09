@@ -38,11 +38,19 @@ import {
   clearGuests,
   publishGuestList,
   syncSingleGuestToPublic,
+  addGuestsToPublic,
   buildMagicLink,
   newLinkKey,
   buildWhatsAppUrl,
   generateGuestSlug,
+  type RsvpState,
 } from "@/lib/guestService";
+
+/** Import choice when the list already has guests. */
+type ImportMode = "append" | "replace";
+
+/** Name as compared for "already on the list": case/space-insensitive. */
+const nameKey = (name: string) => name.trim().toLowerCase().replace(/\s+/g, " ");
 
 // ── Small UI helpers ──────────────────────────────────────────────────────────
 
@@ -250,13 +258,21 @@ function EventSetupStep({
 
 function CsvImportPanel({
   events,
+  existingCount,
+  existingNames,
+  importing,
   onImport,
   addEvent,
   updateEvent,
   removeEvent,
 }: {
   events: WeddingEvent[];
-  onImport: (result: CsvImportResult) => void;
+  /** How many guests are already on the list. */
+  existingCount: number;
+  /** nameKey() of every guest already on the list. */
+  existingNames: Set<string>;
+  importing: boolean;
+  onImport: (result: CsvImportResult, mode: ImportMode, skipExisting: boolean) => void;
   addEvent: () => void;
   updateEvent: (eventId: string, field: keyof WeddingEvent, value: string) => void;
   removeEvent: (eventId: string) => void;
@@ -266,6 +282,9 @@ function CsvImportPanel({
   const [parsed, setParsed] = useState<CsvImportResult | null>(null);
   const [mapping, setMapping] = useState<ColumnMapping>({});
   const [fileName, setFileName] = useState("");
+  // Adding is the safe default: replacing kills every link already sent.
+  const [mode, setMode] = useState<ImportMode>("append");
+  const [skipExisting, setSkipExisting] = useState(true);
   const fileRef = useRef<HTMLInputElement>(null);
 
   // Events are the mapping targets. If the user goes back and renames, adds or
@@ -337,7 +356,17 @@ function CsvImportPanel({
     if (duplicateEventIds.length > 0) errors.push("Two columns point at the same event.");
     if (namedRowCount === 0 && nameHeader) errors.push("No rows have a name in that column.");
   }
-  const canImport = parsed !== null && errors.length === 0;
+  // Existing list → the user chooses add vs replace; empty list → plain import.
+  const hasGuests = existingCount > 0;
+  const append = hasGuests && mode === "append";
+  const alreadyListed = parsed && nameHeader && append
+    ? parsed.rows.filter((r) => {
+        const n = (r.cells[nameHeader] ?? "").trim();
+        return n !== "" && existingNames.has(nameKey(n));
+      }).length
+    : 0;
+  const importCount = namedRowCount - (skipExisting ? alreadyListed : 0);
+  const canImport = parsed !== null && errors.length === 0 && importCount > 0 && !importing;
 
   const eventLabel = (e: WeddingEvent) =>
     e.event_group && e.event_group !== e.event_name
@@ -514,21 +543,55 @@ function CsvImportPanel({
               </div>
             ))}
 
+            {/* ── Add to the list, or replace it ─────────────────────────── */}
+            {hasGuests && (
+              <fieldset className="rounded-xl border border-[#E8E0D8] p-3 space-y-2">
+                <legend className="px-1 font-sans text-xs font-semibold text-[hsl(25,30%,12%)]">
+                  You already have {existingCount} guest{existingCount !== 1 ? "s" : ""}
+                </legend>
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <input type="radio" name="import-mode" checked={mode === "append"} onChange={() => setMode("append")} className="mt-0.5" />
+                  <span className="font-sans text-xs">
+                    <b>Add to my list</b>
+                    <span className="block text-muted-foreground">Existing guests, their links and RSVPs stay as they are.</span>
+                  </span>
+                </label>
+                {mode === "append" && alreadyListed > 0 && (
+                  <label className="ml-6 flex items-start gap-2 cursor-pointer">
+                    <input type="checkbox" checked={skipExisting} onChange={(e) => setSkipExisting(e.target.checked)} className="mt-0.5" />
+                    <span className="font-sans text-xs">
+                      Skip {alreadyListed} name{alreadyListed !== 1 ? "s" : ""} already on the list
+                      <span className="block text-muted-foreground">
+                        {skipExisting ? "Only new names are added." : "They'll be added again as separate guests with their own links."}
+                      </span>
+                    </span>
+                  </label>
+                )}
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <input type="radio" name="import-mode" checked={mode === "replace"} onChange={() => setMode("replace")} className="mt-0.5" />
+                  <span className="font-sans text-xs">
+                    <b>Replace the whole list</b>
+                    <span className="block text-red-600">Every link already sent stops working and all RSVPs so far are lost.</span>
+                  </span>
+                </label>
+              </fieldset>
+            )}
+
             {/* ── Preview ─────────────────────────────────────────────────── */}
             <div className="rounded-xl border border-[#E8E0D8] overflow-hidden">
               <div className="bg-[#FDFBF7] border-b border-[#E8E0D8] px-3 py-2 flex items-center justify-between">
                 <span className="font-sans text-xs font-semibold text-[hsl(25,30%,12%)]">
-                  Preview — {namedRowCount} guest{namedRowCount !== 1 ? "s" : ""} will be imported
+                  Preview — {importCount} guest{importCount !== 1 ? "s" : ""} will be {append ? "added" : "imported"}
                 </span>
                 <div className="flex items-center gap-2">
                   <button onClick={reset} className="font-sans text-xs text-muted-foreground hover:text-red-500">Clear</button>
                   <button
-                    onClick={() => onImport({ ...parsed, mapping })}
+                    onClick={() => onImport({ ...parsed, mapping }, append ? "append" : "replace", append && skipExisting)}
                     disabled={!canImport}
                     className="font-sans text-xs font-semibold px-3 py-1 rounded-full text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                     style={{ background: "linear-gradient(135deg, hsl(43,75%,50%), hsl(0,85%,50%))" }}
                   >
-                    Import {namedRowCount} guests →
+                    {append ? `Add ${importCount} guests →` : hasGuests ? `Replace with ${importCount} guests →` : `Import ${importCount} guests →`}
                   </button>
                 </div>
               </div>
@@ -613,17 +676,23 @@ function GuestRow({
     // New link_key = new link: the old one stops working and cached copies are dropped.
     const updated: Guest = { ...editing, link_key: newLinkKey() };
 
-    // Update private collection (source of truth)
-    await updateGuest(uid, updated);
+    try {
+      // Update private collection (source of truth)
+      await updateGuest(uid, updated);
 
-    // Update only THIS guest in the public collection — O(1) instead of O(N×3)
-    if (wedding.slug?.trim()) {
-      await syncSingleGuestToPublic(wedding.slug, updated, wedding.end_date);
-      await bumpReport(wedding.slug, guest, updated);
+      // Update only THIS guest in the public collection — O(1) instead of O(N×3).
+      // Passing the old guest moves the public doc to the new secret's id.
+      if (wedding.slug?.trim()) {
+        await syncSingleGuestToPublic(wedding.slug, updated, wedding.end_date, guest);
+        await bumpReport(wedding.slug, guest, updated);
+      }
+      setExpanded(false);
+    } catch (e) {
+      console.error("Guest save failed", e);
+      alert("Couldn't save this guest. Please try again.");
+    } finally {
+      setSaving(false);
     }
-
-    setSaving(false);
-    setExpanded(false);
   };
 
   const totalSeats = Object.values(guest.event_seats).reduce((a, b) => a + b, 0);
@@ -898,11 +967,11 @@ export default function GuestsPage() {
   const { wedding, addEvent, updateEvent, removeEvent } = useWedding();
 
   const [rawGuests, setGuests] = useState<Guest[]>([]);
-  const [publicRsvps, setPublicRsvps] = useState<Map<string, { rsvp_status: Guest["rsvp_status"]; rsvp_updated_at?: string }>>(new Map());
+  const [publicRsvps, setPublicRsvps] = useState<Map<string, RsvpState>>(new Map());
   // Overlay live RSVP responses (written to the public doc) onto the private list
   const guests = useMemo(
     () => rawGuests.map((g) => {
-      const r = publicRsvps.get(g.guest_slug || g.guest_id);
+      const r = publicRsvps.get(g.guest_id);
       return r && r.rsvp_status !== "Pending" ? { ...g, ...r } : g;
     }),
     [rawGuests, publicRsvps]
@@ -959,51 +1028,70 @@ export default function GuestsPage() {
   // ── Handlers ─────────────────────────────────────────────────────────────────
 
   /**
-   * CSV import: clear both private + public, batch-write to private,
-   * then smart-publish to public (publishGuestList handles the full mirror).
+   * CSV import.
+   * - "append" (only offered when the list has guests): add the file's guests
+   *   to the list. Existing guests, their links and RSVPs are untouched;
+   *   optionally skip names already on the list.
+   * - "replace" / empty list: clear both private + public, batch-write to
+   *   private, then smart-publish to public (publishGuestList mirrors all).
    */
-  const handleCsvImport = async (result: CsvImportResult) => {
+  const handleCsvImport = async (result: CsvImportResult, mode: ImportMode, skipExisting: boolean) => {
     if (!selectedCustomerId || !wedding) return;
+    const append = mode === "append" && guests.length > 0;
+    if (!append && guests.length > 0 && !confirm(
+      `Replace all ${guests.length} guests with this file?\n\n` +
+      "Every invite link you've already sent will stop working, and every RSVP received so far will be lost. " +
+      "This cannot be undone.\n\nTo keep them, choose \"Add to my list\" instead."
+    )) return;
+
     setImporting(true);
+    try {
+      let toImport = buildGuestsFromCsv(result.rows, result.mapping, wedding.wedding_id);
+      if (append && skipExisting) {
+        const existing = new Set(guests.map((g) => nameKey(g.name)));
+        toImport = toImport.filter((g) => !existing.has(nameKey(g.name)));
+      }
+      const slug = wedding.slug?.trim();
 
-    const toImport = buildGuestsFromCsv(
-      result.rows,
-      result.mapping,
-      wedding.wedding_id
-    );
-
-    // clearGuests now also clears the public collection when slug is provided
-    await clearGuests(
-      selectedCustomerId,
-      wedding.slug?.trim() ? wedding.slug : undefined
-    );
-
-    const imported = await importGuests(selectedCustomerId, wedding.wedding_id, toImport);
-
-    // Full sync to public (only called on import, not on individual edits)
-    if (wedding.slug?.trim()) {
-      await publishGuestList(selectedCustomerId, wedding.slug, wedding.end_date);
-      // Import replaces the whole list, so the report restarts from it.
-      await saveReport(wedding.slug, countGuests(imported)).catch(console.warn);
+      if (append) {
+        if (toImport.length === 0) {
+          alert("Everyone in this file is already on your list — nothing to add.");
+          return;
+        }
+        const taken = guests.map((g) => g.guest_slug).filter((s): s is string => !!s);
+        const imported = await importGuests(selectedCustomerId, wedding.wedding_id, toImport, taken);
+        if (slug) {
+          // Only the new guests go public — nobody else's doc is rewritten.
+          await addGuestsToPublic(slug, imported, wedding.end_date);
+          await saveReport(slug, countGuests([...guests, ...imported])).catch(console.warn);
+        }
+      } else {
+        // clearGuests also clears the public collection when slug is provided
+        await clearGuests(selectedCustomerId, slug || undefined);
+        const imported = await importGuests(selectedCustomerId, wedding.wedding_id, toImport);
+        if (slug) {
+          await publishGuestList(selectedCustomerId, slug, wedding.end_date);
+          // Import replaces the whole list, so the report restarts from it.
+          await saveReport(slug, countGuests(imported)).catch(console.warn);
+        }
+      }
+      setShowImport(false);
+    } catch (e) {
+      console.error("Import failed", e);
+      alert("The import didn't finish. Check the guest list before importing again.");
+    } finally {
+      setImporting(false);
     }
-
-    setImporting(false);
-    setShowImport(false);
   };
 
   /**
    * Delete a guest from BOTH collections atomically.
    * Previously only deleted from private — left orphans in the public collection.
    */
-  const handleDelete = async (guestId: string, guestSlug?: string) => {
+  const handleDelete = async (guest: Guest) => {
     if (!selectedCustomerId) return;
-    await deleteGuest(
-      selectedCustomerId,
-      guestId,
-      wedding?.slug?.trim() ? wedding.slug : undefined,
-      guestSlug
-    );
-    await bumpReport(wedding?.slug, guests.find((g) => g.guest_id === guestId), undefined);
+    await deleteGuest(selectedCustomerId, guest, wedding?.slug?.trim() ? wedding.slug : undefined);
+    await bumpReport(wedding?.slug, guest, undefined);
   };
 
   const handleClearAll = async () => {
@@ -1017,6 +1105,7 @@ export default function GuestsPage() {
   };
 
   const events = wedding?.events ?? [];
+  const existingNames = useMemo(() => new Set(guests.map((g) => nameKey(g.name))), [guests]);
 
   // Filter & search (client-side — no extra Firestore reads)
   const filtered = guests.filter((g) => {
@@ -1101,6 +1190,9 @@ export default function GuestsPage() {
               {wedding ? (
                 <CsvImportPanel
                   events={events}
+                  existingCount={guests.length}
+                  existingNames={existingNames}
+                  importing={importing}
                   onImport={handleCsvImport}
                   addEvent={addEvent}
                   updateEvent={updateEvent}
@@ -1166,7 +1258,7 @@ export default function GuestsPage() {
               events={events}
               wedding={wedding!}
               uid={selectedCustomerId}
-              onDelete={() => handleDelete(guest.guest_id, guest.guest_slug)}
+              onDelete={() => handleDelete(guest)}
             />
           ))}
         </div>

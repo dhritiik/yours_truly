@@ -8,8 +8,8 @@
  * (WeddingContext, guest list, share page) reads the selected customer_id
  * from here instead of the raw auth uid.
  *
- * Non-admin users (role === "customer") are treated as owning exactly one
- * customer record (their own), resolved via owner_uid.
+ * Non-admin users (role === "customer") see no customers: firestore.rules
+ * makes the customers tree admin-only.
  */
 "use client";
 
@@ -21,7 +21,7 @@ import {
   ReactNode,
   useCallback,
 } from "react";
-import { doc, getDoc, query, where, getDocs } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
 import { db } from "@/lib/firebase";
 import { useAuth } from "./AuthContext";
@@ -29,7 +29,6 @@ import { Customer } from "@/lib/types";
 import { upsertUserProfile } from "@/lib/userService";
 import {
   subscribeToCustomers,
-  customersCollectionPath,
   createCustomer as createCustomerDoc,
 } from "@/lib/customerService";
 
@@ -85,12 +84,12 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   }, [user]);
 
   // Admins: subscribe to their full customer list.
-  // Non-admin customers: resolve the single customer record they own.
+  // Non-admins have no customers: firestore.rules makes customers admin-only.
   useEffect(() => {
     if (!user || roleLoading) return;
-    setCustomersLoading(true);
 
     if (isAdmin) {
+      setCustomersLoading(true);
       const unsub = subscribeToCustomers(user.uid, (list) => {
         setCustomers(list);
         setCustomersLoading(false);
@@ -98,12 +97,8 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       return unsub;
     }
 
-    // Non-admin: find the customer record owned by this uid
-    const q = query(customersCollectionPath(), where("owner_uid", "==", user.uid));
-    getDocs(q)
-      .then((snap) => setCustomers(snap.docs.map((d) => d.data() as Customer)))
-      .catch(console.error)
-      .finally(() => setCustomersLoading(false));
+    setCustomers([]);
+    setCustomersLoading(false);
   }, [user, isAdmin, roleLoading]);
 
   // Restore last-selected customer from localStorage, or auto-select the

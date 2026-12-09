@@ -8,8 +8,8 @@
  *   1. Resolving the guest, in priority order:
  *      a. `guestSlug` (+ `linkKey`) props — /{slug}/{secret}/{guest_slug}
  *         (src/app/[slug]/[guest]/[name]/page.tsx). Single direct getDoc()
- *         keyed by the guest slug, refused unless the secret matches the
- *         doc's link_key; then cached in localStorage under that secret
+ *         of "{secret}_{guest_slug}" (publicGuestId), refused unless the secret
+ *         matches the doc's link_key; then cached in localStorage under that secret
  *         (see src/lib/guestCache.ts). /{slug}/{guest_slug} without a secret
  *         only opens for older guests that have no link_key yet.
  *      b. Legacy ?t=&gid= query string — direct getDoc() by guest_id, then
@@ -26,6 +26,7 @@ import { doc, getDoc, collection, query, where, getDocs } from "firebase/firesto
 import { db } from "@/lib/firebase";
 import { WeddingData, Guest } from "@/lib/types";
 import { readCachedGuest, writeCachedGuest } from "@/lib/guestCache";
+import { publicGuestId, legacyPublicGuestId } from "@/lib/guestService";
 import dynamic from "next/dynamic";
 
 // Dynamic per-template imports — each template's JS is only loaded when needed.
@@ -107,8 +108,12 @@ export default function WeddingPage({ wedding, guestSlug, linkKey }: WeddingPage
         return;
       }
       setLoading(true);
-      const guestRef = doc(db, "weddings", wedding.slug, "guests", guestSlug);
-      getDoc(guestRef)
+      // The doc id carries the link's secret: {link_key}_{guest_slug}.
+      const ids = { guest_id: guestSlug, guest_slug: guestSlug, link_key: linkKey };
+      const read = (id: string) => getDoc(doc(db, "weddings", wedding.slug, "guests", id));
+      read(publicGuestId(ids))
+        // Not republished since the secret moved into the id: old doc under the bare slug.
+        .then((snap) => (snap.exists() || !linkKey ? snap : read(legacyPublicGuestId(ids))))
         .then((snap) => {
           const g = snap.data() as Guest | undefined;
           // The secret must match. Guests created before link_key existed have

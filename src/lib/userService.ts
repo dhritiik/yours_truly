@@ -55,9 +55,9 @@ export async function upsertUserProfile(user: User): Promise<void> {
       email: user.email ?? "",
       display_name: user.displayName ?? "",
       photo_url: user.photoURL ?? "",
-      plan: "free",
       // Only set created_at/role on the very first write — preserved by merge:true after that.
       // role defaults to "customer"; promote to "admin" manually via Firestore console.
+      // firestore.rules rejects any client write that sets/changes role or plan.
       ...(isFirstWrite ? { created_at: serverTimestamp(), role: "customer" } : {}),
     },
     { merge: true }
