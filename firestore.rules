@@ -114,11 +114,9 @@ service cloud.firestore {
 
       // ── weddings/{slug}/guests/{guestId} ─────────────────────────────────
       //
-      // guestId is "{link_key}_{guest_slug}" (publicGuestId in
-      // src/lib/guestService.ts) — the link's secret is part of the id, so
-      // reading a single doc requires holding the guest's link. Docs from
-      // before the secret existed are still keyed by the bare guest slug
-      // until the wedding is republished.
+      // guestId is the guest slug, e.g. "priya-aunty" (publicGuestId in
+      // src/lib/guestService.ts). The link's secret (link_key) is checked by
+      // the invite page, not here.
       //
       // GET  (single doc): open, until the wedding's end date.
       // LIST (query):      admins only — no guest-list enumeration.
@@ -130,9 +128,14 @@ service cloud.firestore {
         allow list: if isAdmin();
 
         // Guest RSVP (RsvpSection on the invite page, no login): change ONLY
-        // rsvp_status / rsvp_updated_at on an existing, unexpired guest doc.
+        // rsvp_status / rsvp_updated_at / rsvp_count on an existing, unexpired
+        // guest doc. rsvp_count must go up by exactly 1 per answer, at most 3
+        // answers in total, then the response is locked (RSVP_MAX_ANSWERS in
+        // src/lib/guestService.ts — keep the two in sync).
         allow update: if request.resource.data.diff(resource.data).affectedKeys()
-                           .hasOnly(['rsvp_status', 'rsvp_updated_at'])
+                           .hasOnly(['rsvp_status', 'rsvp_updated_at', 'rsvp_count'])
+                      && request.resource.data.get('rsvp_count', 0) == resource.data.get('rsvp_count', 0) + 1
+                      && request.resource.data.get('rsvp_count', 0) <= 3
                       && notExpired(resource.data)
                       && request.resource.data.rsvp_status in ['Accepted', 'Declined']
                       && request.resource.data.get('rsvp_updated_at', '') is string

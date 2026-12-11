@@ -50,9 +50,8 @@ export interface Guest {
    * Human-readable URL segment, e.g. "priya-aunty". Derived from `name` at
    * creation time and de-duplicated against sibling guests (see
    * generateGuestSlug in guestService.ts). This is what the public guest
-   * document is keyed by, together with link_key
-   * (weddings/{slug}/guests/{link_key}_{guest_slug}, see publicGuestId), and
-   * what appears in the personalized link: /{slug}/{link_key}/{guest_slug}.
+   * document is keyed by (weddings/{slug}/guests/{guest_slug}) and what
+   * appears in the personalized invite link: /{slug}/{link_key}/{guest_slug}.
    * Optional only for backward compat with guest docs created before this
    * field existed — those guests won't have a personalized path link.
    */
@@ -76,6 +75,7 @@ export interface Guest {
   rsvp_status: "Pending" | "Accepted" | "Declined";
   custom_note?: string;          // Personal message shown on their invite
   rsvp_updated_at?: string;      // ISO timestamp of the guest's last RSVP response
+  rsvp_count?: number;           // How many times the guest has answered (public doc; capped by firestore.rules)
   created_at: string;
   imported_via?: "csv" | "manual";
 }

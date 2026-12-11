@@ -8,10 +8,10 @@
  */
 
 import { useState } from "react";
-import { updateDoc } from "firebase/firestore";
+import { updateDoc, increment } from "firebase/firestore";
 import type { WeddingData, Guest } from "@/lib/types";
 import { patchCachedGuest } from "@/lib/guestCache";
-import { publicGuestId, legacyPublicGuestId, publicGuestPath } from "@/lib/guestService";
+import { publicGuestId, publicGuestPath, RSVP_MAX_ANSWERS } from "@/lib/guestService";
 
 type Variant = "classic" | "royal";
 
@@ -48,6 +48,7 @@ export default function RsvpSection({ wedding, guest, variant = "classic" }: {
 }) {
   const s = STYLES[variant];
   const [status, setStatus] = useState<Guest["rsvp_status"]>(guest?.rsvp_status ?? "Pending");
+  const [count, setCount] = useState(guest?.rsvp_count ?? 0); // answers given so far
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -56,31 +57,30 @@ export default function RsvpSection({ wedding, guest, variant = "classic" }: {
 
   const submit = async (choice: "Accepted" | "Declined") => {
     if (!guest) return;
+    // Re-picking the current answer isn't a change — don't use one up.
+    if (choice === status) { setEditing(false); return; }
     setBusy(true); setError("");
     try {
       // Straight to Firestore (no API route). firestore.rules lets anyone change
-      // only rsvp_status / rsvp_updated_at on an unexpired guest doc. The
-      // report counts follow from these docs (see reportService.ts).
+      // only rsvp_status / rsvp_updated_at on an unexpired guest doc, and
+      // rsvp_count must go up by 1 (capped there, so the limit can't be skipped).
+      // The report counts follow from these docs (see reportService.ts).
       const now = new Date().toISOString();
-      const answer = { rsvp_status: choice, rsvp_updated_at: now };
-      const id = publicGuestId(guest), legacyId = legacyPublicGuestId(guest);
-      try {
-        await updateDoc(publicGuestPath(wedding.slug, id), answer);
-      } catch (e) {
-        // Wedding not republished since link secrets moved into the doc id:
-        // the doc still sits under its old id (see legacyPublicGuestId).
-        if (legacyId === id) throw e;
-        await updateDoc(publicGuestPath(wedding.slug, legacyId), answer);
-      }
-      // Else a reload would show the old answer. Cached under the URL's guest slug.
-      patchCachedGuest(wedding.slug, legacyId, answer);
-      setStatus(choice); setEditing(false);
+      const id = publicGuestId(guest);
+      await updateDoc(publicGuestPath(wedding.slug, id), {
+        rsvp_status: choice, rsvp_updated_at: now, rsvp_count: increment(1),
+      });
+      // Else a reload would show the old answer / old change count.
+      patchCachedGuest(wedding.slug, id, { rsvp_status: choice, rsvp_updated_at: now, rsvp_count: count + 1 });
+      setStatus(choice); setCount(count + 1); setEditing(false);
     } catch {
       setError("Sorry, we couldn't save your response. Please try again.");
     } finally { setBusy(false); }
   };
 
   const answered = status !== "Pending" && !editing;
+  // Answers before this limit existed have no count: treat them as the first answer.
+  const changesLeft = Math.max(0, RSVP_MAX_ANSWERS - Math.max(count, 1));
   const first = guest?.name.split(" ")[0] ?? "";
 
   return (
@@ -95,7 +95,16 @@ export default function RsvpSection({ wedding, guest, variant = "classic" }: {
                 ? `Thank you, ${first}! We can't wait to celebrate with you.`
                 : `Thank you for letting us know, ${first}. You will be missed.`}
             </p>
-            <button className={s.changeBtn} onClick={() => setEditing(true)}>Change my response</button>
+            {changesLeft > 0 ? (
+              <>
+                <button className={s.changeBtn} onClick={() => setEditing(true)}>Change my response</button>
+                <p className={s.note}>
+                  You can change it {changesLeft} more {changesLeft === 1 ? "time" : "times"}.
+                </p>
+              </>
+            ) : (
+              <p className={s.note}>Your response is final.</p>
+            )}
           </>
         ) : (
           <>

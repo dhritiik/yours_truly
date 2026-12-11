@@ -681,7 +681,7 @@ function GuestRow({
       await updateGuest(uid, updated);
 
       // Update only THIS guest in the public collection — O(1) instead of O(N×3).
-      // Passing the old guest moves the public doc to the new secret's id.
+      // Passing the old guest removes its public doc if the id changed.
       if (wedding.slug?.trim()) {
         await syncSingleGuestToPublic(wedding.slug, updated, wedding.end_date, guest);
         await bumpReport(wedding.slug, guest, updated);
