@@ -257,6 +257,7 @@ leads/{randomId}                              Lead: prospect from the landing sc
 | `rsvp_updated_at` | | ✓ | ISO string |
 | `rsvp_count` | | ✓ | Number of answers given. Capped at 4 by the rules (uncommitted) |
 | `custom_note` | ✓ | ✓ | Personal message shown on their invite |
+| `sheet_row` | ✓ | **✗ never** | Original imported row `{col, value, map?}[]`, used by Export links. Stripped by `toPublicGuest` |
 | `created_at`, `imported_via` | ✓ | ✓ | |
 | `expire_at` | | ✓ | Timestamp from `end_date` |
 
@@ -453,6 +454,7 @@ All four share: `Envelope` (intro video tap-to-open, mute), `TemplateAmbientBack
 - **Import wizard:** Step 1 confirms events (no blanks or duplicates). Step 2 takes the file (.xlsx or .csv), auto-maps columns to events, lets you re-map or skip columns, previews rows, then **append** (default; optionally skip names already on the list) or **replace** (with a warning that it kills sent links and RSVPs).
 - **Seat cells:** `Family` → 4 · a number → exact · `Y/Yes/x/✓/true` → 1 · `N/No/-/blank/0` → not invited.
 - Download sample sheet `Invite-Format.xlsx`.
+- **Export links (.xlsx):** your imported sheet's columns + `Invite Link` + `RSVP` at the end. Available once published.
 - Per-guest: personal link (copy), **WhatsApp send** (`wa.me/{phone}?text=…`), edit (name, phone, seats per event 0–20, personal note), delete.
 - `.xlsx` is read in the browser with **no dependency** (`xlsxToCsv.ts` unzips with `DecompressionStream` + `DOMParser`). It uses the "Guest List" tab, else the first sheet.
 
@@ -493,6 +495,9 @@ Covered in §9.3, §9.5 and `../INVITE_EXPIRY_AND_REPORTS.md`. Past the end date
 | `scripts/check-expiry.mjs` | `node scripts/check-expiry.mjs` | `endOfDay()`: day-first parsing, invalid dates rejected |
 | `scripts/check-guest-cache.mjs` | `node scripts/check-guest-cache.mjs` | Cache hit/miss on `link_key`, TTL, patching |
 | `scripts/check-invitation-sheet.mjs` | `node scripts/check-invitation-sheet.mjs` | Form parsing against the fixture |
+| `scripts/check-xlsx-writer.mjs` | `node scripts/check-xlsx-writer.mjs` | Zip structure + CRCs as the app's reader walks them, XML escaping, header style |
+| `scripts/check-guest-export.mjs` | `node scripts/check-guest-export.mjs` | Export columns: imported order kept, live name/seats, manual guests, re-import doesn't duplicate links |
+| `scripts/make-test-guests.mjs` | `node scripts/make-test-guests.mjs` | Writes `scripts/fixtures/test-350-guests.xlsx` and prints the expected totals |
 | `scripts/convert-public-images-to-webp.mjs` | `node scripts/convert-public-images-to-webp.mjs [--dry-run]` | One-time: converts `public/` jpg/png to WebP and deletes the originals |
 
 There is no unit-test framework. Report counting and the rules have no automated tests.
@@ -504,6 +509,20 @@ There is no unit-test framework. Report counting and the rules have no automated
 Newest first. Dates are commit dates (IST).
 
 ### [Unreleased]: working tree, not yet committed
+**Export guest links to Excel + 350-guest test sheet**
+- **Guest List → "Export links"** downloads `{slug}-invite-links.xlsx`: **the imported sheet's own columns, in the same order**, then `Invite Link` and `RSVP` at the end (`src/lib/guestExport.ts`).
+  - The name and event columns show the **current** name and seats (blank = not invited). Every other column (Sr No, Phone, Side, Notes…) is written exactly as imported.
+  - Events added after the import get their own seat column. Guests added by hand fill the name and seat columns. `Phone (dashboard)` appears when any guest has a dashboard phone number.
+  - Disabled until the invite is published, since links don't open before then. Exports every guest, whatever the search or filter.
+  - Re-importing an export works, and the next export doesn't duplicate or keep stale link/RSVP columns.
+- **Import now keeps each guest's whole row** as `Guest.sheet_row` (`{col, value, map?}[]`, file order). **Private:** `toPublicGuest` strips it with `phone_number`, so it never reaches the public guest doc. Guests imported before this change export with name + seat columns only; re-import to get the original columns back (a "replace" import changes their links).
+- `buildGuestsFromCsv(rows, mapping, weddingId, headers?, familySeatCount?)`: new `headers` argument for true column order.
+- **Imported guests keep the file's row order.** `created_at` is now 1 ms apart per row. Before, all rows shared nearly the same timestamp, so the list (and export) fell back to random-id order. Guests already imported keep their scrambled order until re-imported.
+- Guest List shows "Not published yet: guest links won't open…" under the header while the invite is unpublished. Before, the reason was only in the disabled Export button's tooltip.
+- New `src/lib/xlsxWriter.ts`: dependency-free .xlsx writer (stored zip + inline strings, bold frozen header, column widths), the counterpart of `xlsxToCsv.ts`. Self-check: `scripts/check-xlsx-writer.mjs`.
+- New `scripts/make-test-guests.mjs` → `scripts/fixtures/test-350-guests.xlsx`: 350 guests across all 31 combinations of Haldi/Mehendi/Sangeet/Wedding/Reception plus 5 invited to nothing, every accepted seat spelling, and awkward names (duplicates, accents, commas, Devanagari, emoji, a 57-char name). Prints the totals the dashboard should show.
+- `csvImporter.ts`: `import type` for its types, so scripts can load it. No behaviour change.
+
 **Guest link id reverted + RSVP change limit**
 - **Public guest doc id is back to the bare guest slug** (`weddings/{slug}/guests/{guest_slug}`). v2.2 had put the secret in the id (`{link_key}_{guest_slug}`). Removed `legacyPublicGuestId` and every dual-id fallback in `WeddingPage`, `RsvpSection`, `deleteGuest` and `syncSingleGuestToPublic`. `publishGuestList` moves any v2.2-style docs back on the next publish.
 - `newLinkKey()` is back to 8 characters (`randomUUID().slice(0,8)`); v2.2 used 16 hex chars.

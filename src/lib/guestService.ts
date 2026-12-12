@@ -124,12 +124,13 @@ export const newLinkKey = () => crypto.randomUUID().slice(0, 8);
  *   Guests do not need to see their own phone number on the invite page.
  *   Removing it from public prevents bulk harvesting via getDocs().
  */
-type PublicGuest = Omit<Guest, "phone_number">;
+type PublicGuest = Omit<Guest, "phone_number" | "sheet_row">;
 
+/** sheet_row (the imported row) is private too: it can hold phone numbers and notes. */
 function toPublicGuest(guest: Guest): PublicGuest {
-  // Destructure to explicitly omit phone_number — TS will error if we miss it
+  // Destructure to explicitly omit the private fields — TS will error if we miss one
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { phone_number, ...publicGuest } = guest;
+  const { phone_number, sheet_row, ...publicGuest } = guest;
   return publicGuest;
 }
 

@@ -40,6 +40,13 @@ export interface StoryCard {
   description: string;
 }
 
+/** One cell of the row a guest came from in an imported sheet. */
+export interface SheetCell {
+  col: string;   // column header as in the file
+  value: string; // cell text as imported
+  map?: string;  // what the import used it for: "__name__" (NAME_COLUMN) or an event_id; absent = kept for export only
+}
+
 export interface Guest {
   guest_id: string;
   wedding_id: string;
@@ -78,6 +85,14 @@ export interface Guest {
   rsvp_count?: number;           // How many times the guest has answered (public doc; capped by firestore.rules)
   created_at: string;
   imported_via?: "csv" | "manual";
+  /**
+   * The guest's original row from the imported sheet, in column order, so
+   * "Export links" gives back the same columns plus the links
+   * (src/lib/guestExport.ts). PRIVATE: may hold phone numbers, so
+   * toPublicGuest strips it. Absent for guests added by hand or imported
+   * before this field existed.
+   */
+  sheet_row?: SheetCell[];
 }
 
 // Represents a user account in the users/{uid} collection

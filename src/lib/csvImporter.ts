@@ -21,7 +21,7 @@
  *   "N" / "No" / "-" / ""        → NOT invited (0)
  */
 
-import { Guest, WeddingEvent } from "./types";
+import type { Guest, WeddingEvent } from "./types";
 
 export const DEFAULT_FAMILY_SEAT_COUNT = 4;
 
@@ -255,11 +255,15 @@ export function countNamedRows(
  * Converts parsed rows into Guest objects ready for Firestore, using the
  * (possibly user-corrected) mapping. Returns records WITHOUT guest_id — the
  * caller assigns UUIDs and slugs.
+ * Each guest keeps its whole row (`sheet_row`, in `headers` order) for
+ * "Export links". Pass the file's headers: object key order is not column
+ * order for number-like headers such as "1".
  */
 export function buildGuestsFromCsv(
   rows: CsvRow[],
   mapping: ColumnMapping,
   weddingId: string,
+  headers: string[] = Object.keys(mapping),
   familySeatCount: number = DEFAULT_FAMILY_SEAT_COUNT
 ): Omit<Guest, "guest_id">[] {
   const nameHeader = getNameHeader(mapping);
@@ -269,9 +273,12 @@ export function buildGuestsFromCsv(
     ([, value]) => value !== NAME_COLUMN && value !== SKIP_COLUMN
   );
 
+  // One ms apart, so the list (ordered by created_at) keeps the file's row order
+  // instead of tying and falling back to random ids.
+  const t0 = Date.now();
   return rows
     .filter((row) => (row.cells[nameHeader] ?? "").trim() !== "")
-    .map((row) => {
+    .map((row, i) => {
       const event_seats: Record<string, number> = {};
       for (const [header, eventId] of eventColumns) {
         event_seats[eventId] = parseSeatCell(
@@ -288,8 +295,14 @@ export function buildGuestsFromCsv(
         // invited_events intentionally omitted — deprecated, always derivable
         // from event_seats.
         rsvp_status: "Pending" as const,
-        created_at: new Date().toISOString(),
+        created_at: new Date(t0 + i).toISOString(),
         imported_via: "csv" as const,
+        // No undefined values: setDoc rejects them.
+        sheet_row: headers.map((col) => {
+          const value = row.cells[col] ?? "";
+          const map = mapping[col];
+          return map && map !== SKIP_COLUMN ? { col, value, map } : { col, value };
+        }),
       };
     });
 }

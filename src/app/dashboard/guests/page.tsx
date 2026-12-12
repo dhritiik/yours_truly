@@ -27,6 +27,8 @@ import {
   type ColumnMapping,
 } from "@/lib/csvImporter";
 import { xlsxToCsv } from "@/lib/xlsxToCsv";
+import { downloadXlsx } from "@/lib/xlsxWriter";
+import { buildLinksSheet } from "@/lib/guestExport";
 import { withBasePath } from "@/lib/basePath";
 import {
   subscribeToGuests,
@@ -1046,7 +1048,7 @@ export default function GuestsPage() {
 
     setImporting(true);
     try {
-      let toImport = buildGuestsFromCsv(result.rows, result.mapping, wedding.wedding_id);
+      let toImport = buildGuestsFromCsv(result.rows, result.mapping, wedding.wedding_id, result.headers);
       if (append && skipExisting) {
         const existing = new Set(guests.map((g) => nameKey(g.name)));
         toImport = toImport.filter((g) => !existing.has(nameKey(g.name)));
@@ -1107,6 +1109,16 @@ export default function GuestsPage() {
   const events = wedding?.events ?? [];
   const existingNames = useMemo(() => new Set(guests.map((g) => nameKey(g.name))), [guests]);
 
+  // Links open only once the invite is published (the public guest docs exist).
+  const linksLive = !!wedding?.published_at && !!wedding.slug?.trim();
+
+  /** The imported sheet's own columns + every guest's personal link, as .xlsx. */
+  const handleExport = () => {
+    if (!wedding || !linksLive) return;
+    const rows = buildLinksSheet(guests, events, (g) => buildMagicLink(wedding.slug, g));
+    downloadXlsx(`${wedding.slug}-invite-links.xlsx`, "Guest List", rows);
+  };
+
   // Filter & search (client-side — no extra Firestore reads)
   const filtered = guests.filter((g) => {
     const matchSearch = g.name.toLowerCase().includes(search.toLowerCase());
@@ -1142,6 +1154,11 @@ export default function GuestsPage() {
           <p className="font-sans text-sm text-muted-foreground mt-0.5">
             {guests.length} guests · {stats.totalSeats} total seats across all events
           </p>
+          {guests.length > 0 && !linksLive && (
+            <p className="font-sans text-xs text-amber-700 mt-1">
+              Not published yet: guest links won&apos;t open. Publish from My Invitation to send or export them.
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-2">
           {guests.length > 0 && (
@@ -1155,6 +1172,16 @@ export default function GuestsPage() {
           >
             <Upload className="h-3.5 w-3.5" /> Import Excel / CSV
           </button>
+          {guests.length > 0 && (
+            <button
+              onClick={handleExport}
+              disabled={!linksLive}
+              title={linksLive ? "Download every guest's personal link as Excel" : "Publish the invitation first. Links don't open until then."}
+              className="font-sans text-xs px-3 py-2 rounded-xl border border-[#E8E0D8] text-muted-foreground hover:bg-[#F5EFE6] transition-colors flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Download className="h-3.5 w-3.5" /> Export links
+            </button>
+          )}
           <button
             onClick={() => setShowAddModal(true)}
             className="font-sans text-xs font-semibold px-3 py-2 rounded-xl text-white flex items-center gap-1.5 transition-all hover:opacity-90"
