@@ -46,7 +46,7 @@ export default function AnalyticsPage() {
     }
   };
 
-  // Full recount from the guest lists (2 reads per guest), only when asked.
+  // Full recount from the guest lists (1 read per guest + 1 per answer), only when asked.
   const handleRefresh = async (r: WeddingReport) => {
     setRefreshing(r.slug);
     setError(null);

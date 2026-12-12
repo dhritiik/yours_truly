@@ -2,9 +2,9 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { doc, getDoc, setDoc, deleteField } from "firebase/firestore";
-import { publishGuestList, expiryStamp } from "@/lib/guestService";
+import { publishGuestList, expiryStamp, guestsSyncMark } from "@/lib/guestService";
 import { endOfDay } from "@/lib/expiry";
-import { saveReport, recountGuests } from "@/lib/reportService";
+import { saveReport, countGuests } from "@/lib/reportService";
 import { db } from "@/lib/firebase";
 import { WeddingData, WeddingEvent, CustomTextSection } from "@/lib/types";
 import { upsertUserProfile } from "@/lib/userService";
@@ -179,6 +179,30 @@ export function useInvitationStore(customerId: string | null) {
       } else if (templateId === "RoyalInvites_v1") {
         newHero = withBasePath("/wedding-new-inv-fr-card-m-v01.webp");
         newLogo = withBasePath("/wedding-new-Menu_background.webp");
+      } else if (templateId === "LotusLake_v1") {
+        newHero = withBasePath("/lotus-lake-hero-m.webp");
+        newLogo = withBasePath("/lotus-lake-crest.webp");
+      } else if (templateId === "RoseCourt_v1") {
+        newHero = withBasePath("/rose-court-hero-m.webp");
+        newLogo = withBasePath("/rose-court-crest.webp");
+      } else if (templateId === "Zardozi_v1") {
+        newHero = withBasePath("/zardozi-hero-m.webp");
+        newLogo = withBasePath("/zardozi-crest.webp");
+      } else if (templateId === "HaveliGate_v1") {
+        newHero = withBasePath("/haveli-gate-hero-m.webp");
+        newLogo = withBasePath("/haveli-gate-crest.webp");
+      } else if (templateId === "MorPankh_v1") {
+        newHero = withBasePath("/mor-pankh-hero-m.webp");
+        newLogo = withBasePath("/mor-pankh-crest.webp");
+      } else if (templateId === "Rajwada_v1") {
+        newHero = withBasePath("/rajwada-hero-m.webp");
+        newLogo = withBasePath("/rajwada-crest.webp");
+      } else if (templateId === "RoyalBaraat_v1") {
+        newHero = withBasePath("/royal-baraat-hero-m.webp");
+        newLogo = withBasePath("/royal-baraat-crest.webp");
+      } else if (templateId === "Eternity_v1") {
+        newHero = withBasePath("/eternity-hero-m.webp");
+        newLogo = withBasePath("/eternity-crest.webp");
       }
 
       const next: WeddingData = { 
@@ -369,16 +393,28 @@ export function useInvitationStore(customerId: string | null) {
       // Update local state
       setWedding((prev) => prev ? { ...prev, published_at: publishedData.published_at, slug: normalizedSlug } : prev);
 
-      // Update customers/{customerId} with the active slug
+      // The live guest docs depend only on the slug, the end date and the guest
+      // list, and guest changes go live on their own. So if nothing moved since
+      // the last full sync, skip it (2 reads per guest).
       const customerRef = doc(db, "customers", customerId);
+      const syncMark = guestsSyncMark(normalizedSlug, wedding.end_date);
+      const syncGuests = (await getDoc(customerRef)).data()?.guests_synced !== syncMark;
+
+      // Update customers/{customerId} with the active slug
       // A republish after "Delete data" makes the customer live again.
-      await setDoc(customerRef, { invitation_slug: normalizedSlug, end_date: wedding.end_date?.trim() ?? "", deletion: deleteField() }, { merge: true });
+      await setDoc(customerRef, {
+        invitation_slug: normalizedSlug,
+        end_date: wedding.end_date?.trim() ?? "",
+        deletion: deleteField(),
+        // Unset until the sync below is done: if it fails halfway, the next Publish repeats it.
+        ...(syncGuests && { guests_synced: "" }),
+      }, { merge: true });
 
       // Sync private guest list to public weddings/{slug}/guests/ collection
-      await publishGuestList(customerId, normalizedSlug, wedding.end_date);
+      const guests = syncGuests && await publishGuestList(customerId, normalizedSlug, wedding.end_date);
 
-      // (Re)create the consolidated report with a full recount — the one place
-      // it is counted from scratch; everything else just increments it.
+      // (Re)create the consolidated report. Counted from scratch when the guests
+      // were just synced; otherwise its counters stay as they are.
       await saveReport(normalizedSlug, {
         customer_id: customerId,
         created_by: getAuth().currentUser?.uid ?? "",
@@ -395,8 +431,9 @@ export function useInvitationStore(customerId: string | null) {
             : e.event_name,
         })),
         final: false,
-        ...(await recountGuests(customerId, normalizedSlug)),
+        ...(guests && countGuests(guests)),
       });
+      if (guests) await setDoc(customerRef, { guests_synced: syncMark }, { merge: true });
 
       return { success: true, slug: normalizedSlug };
     } catch (e) {

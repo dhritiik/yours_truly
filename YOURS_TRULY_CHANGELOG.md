@@ -155,15 +155,20 @@ yours_truly/
     │   │               TemplatePicker, ImageUploader, SheetImportPanel
     │   ├── Envelope, RsvpSection, StorySection, DressCodeBlock, RenderCustomText,
     │   │   ReportView, TemplateAmbientBackground (shared by all templates)
+    │   ├── FilmIntro.tsx                    Tap-to-open film + music button (every template since Lotus Lake)
     │   ├── AmbientBackground.tsx            (not imported anywhere; legacy)
     │   └── ui/                              shadcn/ui primitives
     ├── contexts/   AuthContext, CustomerContext, WeddingContext, RegionContext (unused)
-    ├── hooks/      useInvitationStore (draft load/save/publish), use-toast, use-mobile
+    ├── hooks/      useInvitationStore (draft load/save/publish), use-toast, use-mobile,
+    │               use-countdown
     ├── lib/        types, firebase, firebaseAdmin, basePath, cloudinary, defaultAssets,
     │               defaults, expiry, customerService, guestService, guestCache,
     │               reportService, userService, getWeddingData, csvImporter,
-    │               invitationSheet, xlsxToCsv, utils
-    └── templates/  SaloniJay_v1, WeddingElegant_v2, Anniversary_v3, RoyalInvites_v1
+    │               invitationSheet, xlsxToCsv, utils, templateEvents
+    └── templates/  SaloniJay_v1, WeddingElegant_v2, Anniversary_v3, RoyalInvites_v1,
+                    LotusLake_v1, RoseCourt_v1,
+                    Zardozi_v1, HaveliGate_v1,
+                    MorPankh_v1, Rajwada_v1, RoyalBaraat_v1, Eternity_v1 (the last eight each with a .module.css)
 ```
 
 ---
@@ -181,7 +186,7 @@ All paths below are shown **without** the `/i` prefix. Add it in production.
 | `/dashboard/share` | Client | signed-in | Copy the generic link and open WhatsApp |
 | `/dashboard/analytics` | Client | admin | Insights (reports) |
 | `/dashboard/customers` | Client | admin | Customers CRUD |
-| `/dashboard/leads` | Client | admin | Leads list (latest 300, newest activity first) |
+| `/dashboard/leads` | Client | admin | Leads list (50 per page, newest activity first) |
 | `/{slug}` | ISR (300 s) + client | public | Generic invite. If the wedding expired or was deleted, serves the archive and asks for a name |
 | `/{slug}/{guest-slug}` | ISR + client | guest | Legacy personal link. Only opens for guests with **no** `link_key` |
 | `/{slug}/{secret}/{guest-slug}` | ISR + client | guest | **Current** personal link. `secret` must equal the guest doc's `link_key` |
@@ -190,7 +195,7 @@ All paths below are shown **without** the `/i` prefix. Add it in production.
 
 `report` is a **reserved slug**. Publishing refuses it.
 
-Demo slugs served from hardcoded mock data in `getWeddingData`: `saloni-jay-demo`, `priya-rahul-demo`, `ayesha-vikram-demo`.
+Demo slugs served from hardcoded mock data in `getWeddingData`: `saloni-jay-demo`, `priya-rahul-demo`, `ayesha-vikram-demo`, `lotus-lake-demo`, `rose-court-demo`, `zardozi-demo`, `haveli-gate-demo`, `mor-pankh-demo`, `rajwada-demo`, `royal-baraat-demo`, `eternity-demo`.
 
 ---
 
@@ -215,14 +220,14 @@ leads/{randomId}                              Lead: prospect from the landing sc
 - **Promote to admin only from the Firebase console or admin SDK.** The rules block clients from changing `role` or `plan`.
 
 ### `customers/{customerId}` (Customer)
-`customer_id (UUID), bride_name, groom_name, display_name ("Bride & Groom"), created_by (admin uid), created_at, status, contact_name?, contact_email?, contact_phone?, wedding_date? (YYYY-MM-DD), notes?, owner_uid?, invitation_slug? (set on publish), end_date? ("DD/MM/YYYY"), deletion? ("started"|"done")`
+`customer_id (UUID), bride_name, groom_name, display_name ("Bride & Groom"), created_by (admin uid), created_at, status, contact_name?, contact_email?, contact_phone?, wedding_date? (YYYY-MM-DD), notes?, owner_uid?, invitation_slug? (set on publish), end_date? ("DD/MM/YYYY"), deletion? ("started"|"done"), guests_synced? (see §9.4)`
 
 ### `WeddingData` (draft, live, and archive share this shape)
 | Field | Meaning |
 |---|---|
 | `wedding_id` | = customer id |
 | `slug` | URL path, sanitized to `[a-z0-9-]` |
-| `template_id` | `SaloniJay_v1` \| `WeddingElegant_v2` \| `Anniversary_v3` \| `RoyalInvites_v1` |
+| `template_id` | `SaloniJay_v1` \| `WeddingElegant_v2` \| `Anniversary_v3` \| `RoyalInvites_v1` \| `LotusLake_v1` \| `RoseCourt_v1` \| `Zardozi_v1` \| `HaveliGate_v1` \| `MorPankh_v1` \| `Rajwada_v1` \| `RoyalBaraat_v1` \| `Eternity_v1` |
 | `couple` | `bride, groom, bride_parents?, groom_parents?, story_text?, blessing_families[], signoff_names[]` |
 | `assets` | `hero_image, logo_image, intro_video?, intro_bg?, audio_url?, ambient_particle_url?` |
 | `events[]` | `WeddingEvent` (below) |
@@ -273,6 +278,7 @@ leads/{randomId}                              Lead: prospect from the landing sc
 | `yt_profile_sync_{uid}` | Throttle for profile upserts (24 h) |
 | `yt_selected_customer_id` | Last customer chosen in the dashboard |
 | `yt-guest:{slug}:{guest_slug}` | Cached guest doc `{k: link_key, at, guest}`. 60-day TTL. Ignored if `link_key` differs |
+| IndexedDB `firestore/[DEFAULT]/…` | **Dashboard and sign-in only:** Firestore's own cache of everything the dashboard read, **including guest phone numbers**. Deleted on sign-out. Never created on invite pages |
 
 ---
 
@@ -331,7 +337,8 @@ File: `firestore.rules`. **Rules are not deployed by `git push` or Vercel.** Pub
 ```
 /dashboard/layout.tsx
   AuthProvider ── one onAuthStateChanged for the whole dashboard
-   └ DashboardGuard ── not signed in → /sign-in
+   └ DashboardGuard ── not signed in (or signed out in any tab)
+                        → clearDashboardCache() → full page load of /sign-in
       └ CustomerProvider
           1. upsertUserProfile()  (creates users/{uid} on first login)
           2. read users/{uid}.role → isAdmin
@@ -357,20 +364,30 @@ Non-admins get no customers (the rules deny them), so the dashboard is effective
 5. Write `weddings/{slug}` = draft + `owner_uid`, `published_at`, `expire_at`.
 6. Merge `published_at`, `slug` into the draft.
 7. Merge `invitation_slug`, `end_date` into `customers/{id}`, and **clear `deletion`** (a republish revives the customer).
-8. `publishGuestList()`: mirror private guests to public (below).
-9. `saveReport()`: full recount, with `event_list` names captured and `final: false`.
+8. **Guest sync, only if needed.** Compare `customers/{id}.guests_synced` with `guestsSyncMark(slug, end_date)`:
+   - **Same:** nothing to do. The live guest docs depend only on the slug, the end date and the guest list, and guest changes go live on their own. **0 guest reads.**
+   - **Different or missing** (first publish, new slug, new end date, after Delete data, after an interrupted bulk change): set `guests_synced: ""`, then `publishGuestList()` mirrors private guests to public (below). About 2 reads per guest.
+9. `saveReport()`: `event_list` names captured and `final: false`. Counts are rewritten from the guests step 8 just synced. If step 8 was skipped, the stored counts stay.
+10. If step 8 synced, set `guests_synced` to the new mark. This is last, so a publish that fails halfway is repeated in full next time.
 
 ### 9.4 Guest list sync (private ⇄ public)
 
 | Action | Private write | Public write | Report |
 |---|---|---|---|
-| Add guest (modal) | `saveGuest` | `syncSingleGuestToPublic` | `bumpReport(undefined, g)` |
-| Edit guest | `updateGuest` with a **new `link_key`** | `syncSingleGuestToPublic(…, previous)`; deletes the old doc if its id changed | `bumpReport(before, after)` |
+| Add guest (modal) | `saveGuest`: one batch, private + public | (same batch) | `bumpReport(undefined, g)` |
+| Edit guest | `saveGuest(…, previous)` with a **new `link_key`**: one batch, private + public | (same batch); deletes the old doc if its id changed | `bumpReport(before, after)` |
 | Delete guest | batch delete private + public | (same batch) | `bumpReport(g, undefined)` |
 | Clear all | `clearGuests` (chunked) | public cleared too | `saveReport(zeros)` |
 | Import, **append** | `importGuests` (new slugs avoid taken ones) | `addGuestsToPublic` (new guests only) | `saveReport(countGuests(all))` |
-| Import, **replace** | `clearGuests` + `importGuests` | `publishGuestList` | `saveReport(countGuests(imported))` |
-| Publish | (back-fills missing `guest_slug`/`link_key`) | `publishGuestList`: upsert wanted docs, delete unwanted ones, **keep RSVPs** | full recount |
+| Import, **replace** | `clearGuests` + `importGuests` | public cleared too, then `addGuestsToPublic` | `saveReport(countGuests(imported))` |
+| Publish | (back-fills missing `guest_slug`/`link_key`) | `publishGuestList`: upsert wanted docs, delete unwanted ones, **keep RSVPs**. Skipped when `guests_synced` still matches (§9.3) | recount from the synced guests, or unchanged if skipped |
+| **Re-sync guests** (button) | (same back-fill) | `publishGuestList`, always | `saveReport(countGuests(synced))` |
+
+**`customers/{id}.guests_synced`** is the mark that lets Publish skip the guest sync. Its value is `v1|{slug}|{expiry ISO}`.
+- Set only after a complete sync. Empty or missing means "sync everything on the next Publish".
+- Clear all, import and Re-sync set it to `""` first and put it back when they finish (`bulkGuestChange`), so an interrupted one is repaired by the next Publish.
+- A single add, edit or delete made while the draft's slug or end date differs from the mark clears it in the same batch (`dropStaleSyncMark`).
+- **Changing the shape or id of the public guest doc? Bump `v1` in `guestsSyncMark()`**, or republishing will not rewrite existing guests.
 
 - Batches are chunked at **490 ops** (Firestore's limit is 500).
 - `phone_number` is **never** written to public docs.
@@ -403,14 +420,14 @@ Non-admins get no customers (the rules deny them), so the dashboard is effective
 
 ### 9.7 Reports & Insights
 - **Insights** (`/dashboard/analytics`) runs `onSnapshot(wedding_reports where created_by == uid)` and reads no guest docs.
-  - **Refresh:** `recountGuests` (reads private + public guests) → `saveReport`.
+  - **Refresh:** `recountGuests` (reads the private guests + only the answered public ones) → `saveReport`.
   - **Copy share link:** `getShareLink` creates a `share_token` UUID on first use → `https://yourstrulyinvites.com/i/report/{token}`.
   - **Delete data** (irreversible, `deleteCustomerData`): set `deletion: "started"` → freeze the report (`final: true`, recounted unless already frozen) → clear private + public guests → delete `weddings/{slug}` → delete the draft → `deletion: "done"`. Safe to re-run. What remains: the customer doc, the report, the share link, and the archive.
 - **Status badge** (`reportStatus`): Delete incomplete → Wedding complete (final) → Expired (`expires_at` passed) → Live.
 - **Shared report** `/report/{token}`: token must match the UUID regex; read via admin SDK. If not final, counts **live from public guest docs** on every view.
 
 ### 9.8 Leads
-The landing scrapbook creates one `leads/{randomId}` per prospect and merges `dm_at` / `remind_at` / `whatsapp_at` as they act. Dashboard → Leads shows badges, a "Message" button (`wa.me`, adds `91` to 10-digit numbers), and delete.
+The landing scrapbook creates one `leads/{randomId}` per prospect and merges `dm_at` / `remind_at` / `whatsapp_at` as they act. Dashboard → Leads shows badges, a "Message" button (`wa.me`, adds `91` to 10-digit numbers), and delete. It loads 50 per page (51 the first time, to know if there is a next page) with **Previous / Next**. Pages already seen are kept in memory, so going back reads nothing.
 
 ---
 
@@ -422,7 +439,7 @@ Sections, each its own URL `?section=`:
 | Section | Contents |
 |---|---|
 | **Fill from form** *(admin)* | Upload the couple's filled `Customer-Details-Form.xlsx`. Preview shows "will be filled", "check these" and "must fix". Apply fills the draft and the customer's contact details. Nothing is published. |
-| **Design Template** | Template picker (4 templates) |
+| **Design Template** | Template picker (12 templates) |
 | **Couple Details** | Names, parents (toggle), blessing families, religious header + size/colour, RSVP toggle, seats-per-event toggle, occasion label, **URL slug**, **end date (DD/MM/YYYY)** |
 | **Text & Wording** | Blessing intro, main invite, closing message: text, font, size, colour, italic, revert to default |
 | **Events** | Add, remove, reorder. Group title, sub-event name, time, date, venue, cover photo, Maps URL, description (auto default + revert), ambient effect, custom particle image, **dress code** (heading, theme, hex shades, show/hide circles, size sliders, note, illustration) |
@@ -442,8 +459,16 @@ Sections, each its own URL `?section=`:
 | `WeddingElegant_v2` | Elegant | Minimalist, soft florals | classic |
 | `Anniversary_v3` | Anniversary | Deep blues and champagne | classic |
 | `RoyalInvites_v1` | Royal Invites | Courtyard arch, **rope-pull envelope**, unrolling "farman" scroll timeline | royal |
+| `LotusLake_v1` | Lotus Lake | Painted lake palace: a lotus blooms open, each event is a flower, countdown on floating diyas, guests float a lamp at dusk | lotus |
+| `RoseCourt_v1` | Rose Court | Sage and ivory garden: a flower curtain parts, petals are brushed off the date, events climb a vine, guests shower petals | rose |
+| `Zardozi_v1` | Zardozi | Embroidery: velvet unlaces onto a stitched garden, events sewn into hoops, stitched calendar, lantern night | zardozi |
+| `HaveliGate_v1` | Haveli Gate | Painted haveli doors open onto a palace at dusk, events behind jharokha shutters, countdown in niches | haveli |
+| `MorPankh_v1` | Mor Pankh | Krishna's peacock feather: plumes part onto the moonlit Yamuna, events in tail fans, countdown in feather eyes, guests play a flute | peacock |
+| `Rajwada_v1` | Rajwada | Walk through palace arches to a pink Rajasthani palace, events on royal banners with tassels, guests light the palace | rajwada |
+| `RoyalBaraat_v1` | Royal Baraat | The couple drive through the palace gate, events on velvet scrolls that unroll with the scroll while the car drives beside them, countdown on gold seals | baraat |
+| `Eternity_v1` | Eternity | Modern couple: linked gold and diamond bands on bordeaux lacquer, events led by large hairline dates, rings the guest can turn | eternity |
 
-All four share: `Envelope` (intro video tap-to-open, mute), `TemplateAmbientBackground` (petals / lights / rice & roses / stars / custom particle, memoized), `StorySection` (swipeable card stack), `DressCodeBlock`, `RenderCustomText`, `RsvpSection`, and the Cloudinary helpers. Event cards auto-size to their content (v1.91).
+All twelve share: `TemplateAmbientBackground` (petals / lights / rice & roses / stars / custom particle, memoized), `StorySection` (swipeable card stack), `DressCodeBlock`, `RenderCustomText`, `RsvpSection`, and the Cloudinary helpers. Event cards auto-size to their content (v1.91). The first four open with `Envelope`; Lotus Lake, Rose Court, Zardozi, Haveli Gate, Mor Pankh, Rajwada, Royal Baraat and Eternity open with `FilmIntro` (a custom intro video or background still overrides it), and read events through `lib/templateEvents.ts`. Those eight use container queries, so the phone preview shows the real phone layout.
 
 **Event masking:** a guest with `event_seats` sees only events where seats > 0. With no guest, every event shows.
 
@@ -455,6 +480,7 @@ All four share: `Envelope` (intro video tap-to-open, mute), `TemplateAmbientBack
 - **Seat cells:** `Family` → 4 · a number → exact · `Y/Yes/x/✓/true` → 1 · `N/No/-/blank/0` → not invited.
 - Download sample sheet `Invite-Format.xlsx`.
 - **Export links (.xlsx):** your imported sheet's columns + `Invite Link` + `RSVP` at the end. Available once published.
+- **Re-sync guests:** rewrites every live guest link from the private list and keeps RSVPs. A repair button for when a guest's link shows old details. Disabled when the slug or end date has unpublished changes, because Publish then syncs everyone itself.
 - Per-guest: personal link (copy), **WhatsApp send** (`wa.me/{phone}?text=…`), edit (name, phone, seats per event 0–20, personal note), delete.
 - `.xlsx` is read in the browser with **no dependency** (`xlsxToCsv.ts` unzips with `DecompressionStream` + `DOMParser`). It uses the "Guest List" tab, else the first sheet.
 
@@ -482,6 +508,10 @@ Covered in §9.3, §9.5 and `../INVITE_EXPIRY_AND_REPORTS.md`. Past the end date
 | Profile upsert throttle (24 h) | `userService` | |
 | Single auth listener | `AuthContext` | Replaced 4 separate listeners |
 | Report increments, not recounts | `bumpReport` | O(1) per guest change |
+| Only answered RSVPs are read | `answeredGuestsQuery` (Guest List, Insights → Refresh, Delete data) | 1 read per guest + 1 per answer, instead of 2 per guest |
+| Dashboard browser cache | `firebase.ts` (`persistentLocalCache`, multi-tab) | Reopening a page within 30 min reads only changed docs. After 30 min Firestore bills it as new |
+| Publish skips unchanged guests | `guests_synced` (§9.4) | 0 guest reads for a design-only publish |
+| Leads pagination | `/dashboard/leads` | 51 reads instead of up to 300 |
 | Cloudinary presets | `cloudinary.ts` | `f_auto,q_auto,dpr_auto,c_limit`: hero 1600, card 800, logo 400, particle 200; video `f_auto,q_auto` |
 | WebP static assets | `public/` (v1.6) | |
 | Memoized ambient particles | `TemplateAmbientBackground` | No animation restart on parent re-render |
@@ -497,10 +527,13 @@ Covered in §9.3, §9.5 and `../INVITE_EXPIRY_AND_REPORTS.md`. Past the end date
 | `scripts/check-invitation-sheet.mjs` | `node scripts/check-invitation-sheet.mjs` | Form parsing against the fixture |
 | `scripts/check-xlsx-writer.mjs` | `node scripts/check-xlsx-writer.mjs` | Zip structure + CRCs as the app's reader walks them, XML escaping, header style |
 | `scripts/check-guest-export.mjs` | `node scripts/check-guest-export.mjs` | Export columns: imported order kept, live name/seats, manual guests, re-import doesn't duplicate links |
+| `scripts/check-dashboard-reads.mjs` | `node scripts/check-dashboard-reads.mjs` | Runs the real publish, guest-edit and report code on an in-memory Firestore (`fixtures/fake-firestore.mjs`) that counts reads: when Publish may skip the guest sync, RSVPs kept, interrupted syncs repeated, phone numbers never public |
+| `scripts/check-template-events.mjs` | `node scripts/check-template-events.mjs` | Painted templates: which events a guest sees, grouping, countdown date parsing, event emblems |
 | `scripts/make-test-guests.mjs` | `node scripts/make-test-guests.mjs` | Writes `scripts/fixtures/test-350-guests.xlsx` and prints the expected totals |
+| `scripts/open-invite-tabs.mjs` | `node scripts/open-invite-tabs.mjs <links.xlsx> [--batch 35] [--limit N] [--base URL]` | Load test (Mac, needs Chrome): opens every link from an Export-links file in real tabs, 35 per incognito window; windows stay open. Prints how many guests each window read from Firestore |
 | `scripts/convert-public-images-to-webp.mjs` | `node scripts/convert-public-images-to-webp.mjs [--dry-run]` | One-time: converts `public/` jpg/png to WebP and deletes the originals |
 
-There is no unit-test framework. Report counting and the rules have no automated tests.
+There is no unit-test framework. The rules have no automated tests.
 
 ---
 
@@ -509,6 +542,78 @@ There is no unit-test framework. Report counting and the rules have no automated
 Newest first. Dates are commit dates (IST).
 
 ### [Unreleased]: working tree, not yet committed
+**Fewer Firestore reads from the dashboard**
+
+For 350 guests, counted from the code:
+
+| Action | Before | Now |
+|---|---|---|
+| Open Guest List | ~700 | 350 + 1 per guest who answered |
+| Reopen it within 30 min | ~700 | only the guests that changed |
+| Publish, design change only | ~1,400 | ~3 |
+| Publish, new slug or end date | ~1,400 | ~700 |
+| First publish | ~1,050 | ~350 |
+| Insights → Refresh | ~700 | 350 + 1 per answer |
+| Import, replace | extra ~700 for a full re-sync | no re-sync reads |
+| Open Leads | up to 300 | 51, then 50 per new page |
+
+- **1. Only answered RSVPs are read.** `subscribeToPublicRsvps` and `recountGuests` use the new `answeredGuestsQuery` (`rsvp_status in [Accepted, Declined]`). "Pending" public docs were loaded and then ignored.
+- **2. Browser cache, dashboard only.** `firebase.ts` turns on Firestore's persistent cache when the page is `/dashboard*` or `/sign-in`. Invite pages are unchanged and store nothing.
+  - The cache holds guest phone numbers, so `DashboardGuard` deletes it on sign-out (`clearDashboardCache`), also when the sign-out happened in another tab. The sidebar button now only signs out; the guard does the rest with a full page load.
+  - The Guest List waits for the server before showing the list, so a stale cached list is never exported, edited or counted into the report.
+  - Publish, Clear all, recounts and Delete data use `getDocsFromServer`. Offline they now stop with an error instead of acting on an old or empty list.
+- **3. Publish no longer counts twice.** `publishGuestList` returns the guests it synced and the report is counted from those.
+- **4. Publish skips the guest sync when no guest doc would change**, using the new field `customers/{id}.guests_synced` (§9.3, §9.4). New **Re-sync guests** button on the Guest List as a manual repair.
+  - Single add/edit now writes the private and public copy in **one batch** (`saveGuest`; `updateGuest` and `syncSingleGuestToPublic` are gone), so the two can't drift apart.
+  - A design-only Publish no longer refreshes the Accepted/Declined numbers in Insights. Opening the Guest List or pressing Refresh does, as before. The shared report page always counts live.
+- **5. Leads are paginated:** 50 per page, Previous / Next.
+- **Import, replace** adds the new guests straight to the emptied public list instead of running a full sync.
+- **Fixed:** adding a guest by hand **without a phone number** failed, because Firestore rejects `undefined` values. The field is now left out.
+- **Fixed:** the Guest List could crash if the guests loaded before the invitation draft. It now shows the spinner until both are there.
+- **Files:** `src/lib/firebase.ts`, `src/lib/guestService.ts`, `src/lib/reportService.ts`, `src/lib/types.ts`, `src/hooks/useInvitationStore.ts`, `src/app/dashboard/layout.tsx`, `src/app/dashboard/guests/page.tsx`, `src/app/dashboard/leads/page.tsx`, `src/app/dashboard/analytics/page.tsx` (comment), `src/components/dashboard/DashboardShell.tsx`, `scripts/check-dashboard-reads.mjs`, `scripts/fixtures/fake-firestore.mjs`.
+- **Rules changed?** No. **Env vars added?** None.
+- **Data migration / republish needed?** No extra step. No wedding has `guests_synced` yet, so the first Publish of each one after this ships does a full sync (~700 reads), which also moves v2.2-style guest docs back to slug ids. Later ones skip.
+- **Tested:** self-check (§12), production build, and the cache in Chrome (on for the dashboard, absent on invite pages, deleted on sign-out). **Not tested:** signed in against the live project. Check the Firebase usage graph after deploying.
+
+**New template: Eternity**
+- **What changed:** `Eternity_v1`, for modern couples: the camera pulls back from two linked wedding bands (gold, and platinum set with diamonds) on bordeaux lacquer; each event is led by its date in large hairline numerals; the guest can drag to turn the rings at the end. Same fields as the other film-intro templates. Demo: `/eternity-demo` (the one painted demo without petals).
+- **Fixed:** story photo captions fell back to Times in Lotus Lake, Rose Court, Mor Pankh and Rajwada, because `.font-display` in `globals.css` names a font that does not load. They now use each template's display font.
+- **Artwork:** original 3D renders, `public/eternity-*`.
+- **Files:** `src/templates/Eternity_v1.*`. Registered in the same files as below; `eternity` variant added to `RsvpSection`, `StorySection`, `DressCodeBlock`.
+- **Rules changed?** No. **Data migration / republish needed?** No. **Env vars added?** None.
+
+**New template: Royal Baraat. Brighter Haveli Gate and Zardozi**
+- **What changed:** `RoyalBaraat_v1`: the gate opens and the couple's flower-decked car drives up to the palace; each event is a velvet scroll that unrolls as the guest scrolls, and the car drives down a winding road beside them (road on the left on phones, in the middle with alternating scrolls from 760px). Same fields as the other painted templates. Demo: `/royal-baraat-demo`.
+- **Haveli Gate:** new opening film and hero, a brighter sunset with sun rays behind the palace, lighter overlay.
+- **Zardozi:** the beige checked linen is gone. Hero is an embroidered sunrise, the invitation sits on ivory satin with a gold flower trellis, the story on blush, the calendar on green silk. Film and event emblems re-rendered to match.
+- **Artwork:** original, generated in code, `public/royal-baraat-*` (opening films 1.3–1.4 MB).
+- **Files:** `src/templates/RoyalBaraat_v1.*`, `src/templates/HaveliGate_v1.module.css`, `src/templates/Zardozi_v1.*`, `public/haveli-gate-*`, `public/zardozi-*`. Registered in the same files as below; `baraat` variant added to `RsvpSection`, `StorySection`, `DressCodeBlock`.
+- **Rules changed?** No. **Data migration / republish needed?** No. **Env vars added?** None.
+
+**Two more painted templates: Mor Pankh and Rajwada**
+
+- **What changed:** `MorPankh_v1` (peacock feathers: plume-fan opening, events in tail fans, flute that plays in the browser) and `Rajwada_v1` (Rajasthani palace: arch walk-through, events on hanging royal banners that grow with their text, palace the guest can light). Same fields as the other painted templates. Demos: `/mor-pankh-demo`, `/rajwada-demo`.
+- **Fixed:** RSVP and story text fell back to Times in Lotus Lake, Rose Court, Mor Pankh and Rajwada, because `.font-body` in `globals.css` names a font that does not load. These four now use their own body font there.
+- **Artwork:** `public/mor-pankh-*` and `public/rajwada-*` (each opening film is under 1 MB). Scenery is generated in code. The peacocks, feathers and elephants are real photographs, all CC0 or public domain, so no credit is required:
+  - Perched peacock: https://wordpress.org/photos/photo/13669e510c/
+  - Peacock with open tail: https://www.rawpixel.com/image/6033567/photo-image-background-public-domain-blue
+  - Feather: https://commons.wikimedia.org/wiki/File:Pavo_cristatus_feather-scan.jpg
+  - Feather eye: https://www.rawpixel.com/image/5913589/image-background-public-domain-blue
+  - Elephant: https://www.rawpixel.com/image/6030783/photo-image-public-domain-nature-wedding
+- **Files:** `src/templates/MorPankh_v1.*`, `src/templates/Rajwada_v1.*`. Registered in the same files as below; `peacock` / `rajwada` variants added to `RsvpSection`, `StorySection`, `DressCodeBlock`.
+
+**Two more templates: Zardozi and Haveli Gate**
+- **What changed:** `Zardozi_v1` (embroidery: velvet unlaces onto a stitched garden, events in hoops, stitched calendar) and `HaveliGate_v1` (painted doors open onto a palace at dusk, events behind jharokha shutters, countdown in wall niches). Same fields as Lotus Lake and Rose Court. Demos: `/zardozi-demo`, `/haveli-gate-demo`.
+- **Artwork:** original, generated in code, `public/zardozi-*` and `public/haveli-gate-*` (about 8 MB in all; each opening film is 1.2–1.5 MB, portrait and landscape).
+- **Files:** `src/templates/Zardozi_v1.*`, `src/templates/HaveliGate_v1.*`. Registered in `types.ts`, `WeddingPage.tsx`, `PhonePreview.tsx`, `TemplatePicker.tsx`, `useInvitationStore.ts`, `getWeddingData.ts`; `zardozi` / `haveli` variants added to `RsvpSection`, `StorySection`, `DressCodeBlock`.
+- **Rules changed?** No. **Data migration / republish needed?** No. **Env vars added?** None.
+
+**Two new templates: Lotus Lake and Rose Court**
+- **What changed:** `LotusLake_v1` and `RoseCourt_v1`, selectable in the template picker. They support the same fields as the other templates: names, guest name, event masking and seat counts, event groups, story, dress code, RSVP, custom wording, personal note, parking note, hero photo, logo, music, intro video. Demos: `/lotus-lake-demo`, `/rose-court-demo`.
+- **Artwork:** original, painted in code and exported to `public/lotus-lake-*`, `public/rose-court-*`, `public/invite-emblem-*` (opening films are about 1.1–1.3 MB each, with separate portrait and landscape versions).
+- **Files:** `src/templates/LotusLake_v1.*`, `src/templates/RoseCourt_v1.*`, `src/components/FilmIntro.tsx`, `src/hooks/use-countdown.ts`, `src/lib/templateEvents.ts`, `scripts/check-template-events.mjs`. Registered in `types.ts`, `WeddingPage.tsx`, `PhonePreview.tsx`, `TemplatePicker.tsx`, `useInvitationStore.ts`, `getWeddingData.ts`; `lotus` / `rose` variants added to `RsvpSection`, `StorySection`, `DressCodeBlock`.
+- **Rules changed?** No. **Data migration / republish needed?** No. **Env vars added?** None.
+
 **Export guest links to Excel + 350-guest test sheet**
 - **Guest List → "Export links"** downloads `{slug}-invite-links.xlsx`: **the imported sheet's own columns, in the same order**, then `Invite Link` and `RSVP` at the end (`src/lib/guestExport.ts`).
   - The name and event columns show the **current** name and seats (blank = not invited). Every other column (Sr No, Phone, Side, Notes…) is written exactly as imported.
@@ -522,6 +627,7 @@ Newest first. Dates are commit dates (IST).
 - New `src/lib/xlsxWriter.ts`: dependency-free .xlsx writer (stored zip + inline strings, bold frozen header, column widths), the counterpart of `xlsxToCsv.ts`. Self-check: `scripts/check-xlsx-writer.mjs`.
 - New `scripts/make-test-guests.mjs` → `scripts/fixtures/test-350-guests.xlsx`: 350 guests across all 31 combinations of Haldi/Mehendi/Sangeet/Wedding/Reception plus 5 invited to nothing, every accepted seat spelling, and awkward names (duplicates, accents, commas, Devanagari, emoji, a 57-char name). Prints the totals the dashboard should show.
 - `csvImporter.ts`: `import type` for its types, so scripts can load it. No behaviour change.
+- New `scripts/open-invite-tabs.mjs`: load-test helper, run from Terminal. Reads the links from an exported .xlsx (also after an Excel re-save) and opens them 35 tabs per incognito window. When all guests in a window are read (or after 120 s) it waits 10 s for the invites to finish loading, then opens the next window. Windows are never closed: if free memory drops below 25% it pauses until some are closed by hand. At the end it lists any link that was not read. Close all its windows with `pkill -f yt-tabs-`. Each window is a separate Chrome with an empty profile, because the invite page skips Firestore for a guest it has already saved. Expect 1 guest read per link. Tested on production with 140 links: 140 read, 4 windows of 35 open together on a 16 GB Mac. It replaces an earlier console script whose tabs all shared one Chrome process and ran out of memory.
 
 **Guest link id reverted + RSVP change limit**
 - **Public guest doc id is back to the bare guest slug** (`weddings/{slug}/guests/{guest_slug}`). v2.2 had put the secret in the id (`{link_key}_{guest_slug}`). Removed `legacyPublicGuestId` and every dual-id fallback in `WeddingPage`, `RsvpSection`, `deleteGuest` and `syncSingleGuestToPublic`. `publishGuestList` moves any v2.2-style docs back on the next publish.
@@ -643,6 +749,7 @@ Found while writing this doc. Each needs a decision or a fix.
 9. **Cosmetic and unused code:** the "Draft · Free Plan" badge is hardcoded; the Music "on open" toggle does nothing (`onChange={() => {}}`); `RegionContext` and `components/AmbientBackground.tsx` are unused; `CLOUDINARY_API_KEY/SECRET` are set but unused; `README.md` now just points to this file.
 10. **Rules have no emulator tests.**
 11. **Large media files in the repo root** (`*.MOV`, `*.mp4`, about 36 MB) are not git-ignored.
+12. **Most Google Fonts never load.** The build keeps only one of the three font `@import`s at the top of `globals.css`, so Cinzel, Cormorant Garamond, Playfair and Montserrat fall back to Times in the first four templates. Merging the three URLs into one should fix it, but live invites will look different. The four painted templates load their own fonts and are not affected.
 
 ---
 
@@ -653,7 +760,7 @@ Found while writing this doc. Each needs a decision or a fix.
 3. **Firestore rules changed?** Publish them in the Firebase console **at the same time** as the app deploy. Old rules + new code (or the reverse) breaks publishing and RSVPs.
 4. New env var? Add it in Vercel for **Production and Preview**, then redeploy.
 5. Push → Vercel deploys `yours-truly`.
-6. Changed the guest doc id, link format, or archive/report shape? **Republish every live wedding.**
+6. Changed the guest doc id, link format, or archive/report shape? **Republish every live wedding**, and for the guest doc also bump `v1` in `guestsSyncMark()` first, or Publish skips the guests.
 7. Smoke test: sign in → open a customer → publish → open a personal link → RSVP → check Guest List and Insights → open the share report.
 8. Add a change-log entry here (§16).
 

@@ -1,31 +1,35 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { CustomerProvider, useCustomer } from "@/contexts/CustomerContext";
 import { WeddingProvider } from "@/contexts/WeddingContext";
 import DashboardShell from "@/components/dashboard/DashboardShell";
+import { clearDashboardCache } from "@/lib/firebase";
+import { withBasePath } from "@/lib/basePath";
 
 /**
  * DashboardGuard
  *
  * Inner component that has access to AuthContext. Handles:
  * - Showing a loading spinner while auth resolves (prevents flash of redirect)
- * - Redirecting unauthenticated users to /sign-in
+ * - Signed out (in this tab or another): deleting the guest data kept in this
+ *   browser, then going to /sign-in
  * - Wrapping authenticated content with CustomerProvider + WeddingProvider so
  *   admins can manage many customers (bride/groom couples), each with their
  *   own invitation draft + guest list, from a single dashboard.
  */
 function DashboardGuard({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
-  const router = useRouter();
 
   useEffect(() => {
     if (!loading && !user) {
-      router.replace("/sign-in");
+      // A full page load, not router.replace: Firestore is shut down by the clear.
+      clearDashboardCache()
+        .catch(console.error)
+        .finally(() => window.location.replace(withBasePath("/sign-in")));
     }
-  }, [user, loading, router]);
+  }, [user, loading]);
 
   if (loading) {
     return (

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { collection, deleteDoc, doc, getDocs, limit, orderBy, query, Timestamp } from "firebase/firestore";
-import { Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { collection, deleteDoc, doc, getDocs, limit, orderBy, query, startAfter, Timestamp, type DocumentSnapshot } from "firebase/firestore";
+import { ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { useCustomer } from "@/contexts/CustomerContext";
 
@@ -21,6 +21,9 @@ interface Lead {
   remind_at?: Timestamp;    // tapped "Remind me tomorrow"
   whatsapp_at?: Timestamp;  // left their WhatsApp number
 }
+
+const PAGE_SIZE = 50;
+const pageBtn = "flex items-center gap-1 font-sans text-xs px-3 py-2 rounded-xl border border-[#E8E0D8] text-muted-foreground hover:bg-[#F5EFE6] transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
 
 const when = (t?: Timestamp) =>
   t?.toDate().toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) ?? "";
@@ -41,18 +44,59 @@ const Badge = ({ children, color }: { children: React.ReactNode; color: string }
 
 export default function LeadsPage() {
   const { isAdmin, roleLoading } = useCustomer();
+  // Every lead fetched so far, newest first. Pages are slices of it, so going back reads nothing.
   const [leads, setLeads] = useState<Lead[] | null>(null);
+  const [page, setPage] = useState(0);
+  const [lastDoc, setLastDoc] = useState<DocumentSnapshot | null>(null); // null: no more on the server
+  const [loadingMore, setLoadingMore] = useState(false);
+  const topRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
+
+  /** Fetch `count` leads after `after`. Asking for one more than a page shows tells us if there is a next page. */
+  const fetchLeads = async (count: number, after?: DocumentSnapshot) => {
+    const snap = await getDocs(query(
+      collection(db, "leads"), orderBy("updated_at", "desc"), ...(after ? [startAfter(after)] : []), limit(count)
+    ));
+    setLastDoc(snap.size === count ? snap.docs[count - 1] : null);
+    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Lead, "id">) }));
+  };
 
   useEffect(() => {
     if (!isAdmin) return;
-    getDocs(query(collection(db, "leads"), orderBy("updated_at", "desc"), limit(300)))
-      .then((snap) => setLeads(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Lead, "id">) }))))
+    fetchLeads(PAGE_SIZE + 1)
+      .then(setLeads)
       .catch((e) => {
         console.error(e);
         setError("Couldn't load leads. Did you publish the new Firestore rules?");
       });
   }, [isAdmin]);
+
+  const all = leads ?? [];
+  // Deleting the last lead of the last page would leave it empty: show the one before.
+  const current = Math.min(page, Math.max(0, Math.ceil(all.length / PAGE_SIZE) - 1));
+  const shown = all.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
+  const hasNext = all.length > (current + 1) * PAGE_SIZE || !!lastDoc;
+
+  const nextPage = async () => {
+    const missing = (current + 2) * PAGE_SIZE + 1 - all.length;
+    if (missing > 0 && lastDoc) {
+      setLoadingMore(true);
+      setError("");
+      try {
+        const more = await fetchLeads(missing, lastDoc);
+        // A lead active since the first load can come back on a later page: keep one copy.
+        setLeads((l) => [...(l ?? []), ...more.filter((m) => !l?.some((x) => x.id === m.id))]);
+      } catch (e) {
+        console.error(e);
+        setError("Couldn't load more leads. Please try again.");
+        return;
+      } finally {
+        setLoadingMore(false);
+      }
+    }
+    setPage(current + 1);
+    topRef.current?.scrollIntoView();
+  };
 
   const remove = async (id: string) => {
     if (!confirm("Delete this lead?")) return;
@@ -73,7 +117,7 @@ export default function LeadsPage() {
   }
 
   return (
-    <div className="p-4 lg:p-6 max-w-3xl mx-auto space-y-5">
+    <div ref={topRef} className="p-4 lg:p-6 max-w-3xl mx-auto space-y-5">
       <div>
         <h1 className="font-display text-2xl text-[hsl(25,30%,12%)]">Leads</h1>
         <p className="font-sans text-sm text-muted-foreground mt-0.5">
@@ -88,7 +132,7 @@ export default function LeadsPage() {
       )}
 
       <ul className="space-y-2">
-        {leads?.map((l) => (
+        {shown.map((l) => (
           <li key={l.id} className="rounded-xl border border-[#E8E0D8] bg-white p-3.5">
             <div className="flex items-start gap-3">
               <div className="min-w-0 flex-1">
@@ -126,6 +170,18 @@ export default function LeadsPage() {
           </li>
         ))}
       </ul>
+
+      {(current > 0 || hasNext) && (
+        <nav aria-label="Leads pages" className="flex items-center justify-center gap-3">
+          <button onClick={() => setPage(current - 1)} disabled={current === 0 || loadingMore} className={pageBtn}>
+            <ChevronLeft className="h-3.5 w-3.5" /> Previous
+          </button>
+          <span className="font-sans text-xs text-muted-foreground" aria-live="polite">{loadingMore ? "Loading…" : `Page ${current + 1}`}</span>
+          <button onClick={nextPage} disabled={!hasNext || loadingMore} className={pageBtn}>
+            Next <ChevronRight className="h-3.5 w-3.5" />
+          </button>
+        </nav>
+      )}
     </div>
   );
 }

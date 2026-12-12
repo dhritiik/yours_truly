@@ -11,6 +11,14 @@ const SaloniJayTemplate = dynamic(() => import("@/templates/SaloniJay_v1"), { ss
 const WeddingElegantTemplate = dynamic(() => import("@/templates/WeddingElegant_v2"), { ssr: false });
 const AnniversaryTemplate = dynamic(() => import("@/templates/Anniversary_v3"), { ssr: false });
 const RoyalInvitesTemplate = dynamic(() => import("@/templates/RoyalInvites_v1"), { ssr: false });
+const LotusLakeTemplate = dynamic(() => import("@/templates/LotusLake_v1"), { ssr: false });
+const RoseCourtTemplate = dynamic(() => import("@/templates/RoseCourt_v1"), { ssr: false });
+const ZardoziTemplate = dynamic(() => import("@/templates/Zardozi_v1"), { ssr: false });
+const HaveliGateTemplate = dynamic(() => import("@/templates/HaveliGate_v1"), { ssr: false });
+const MorPankhTemplate = dynamic(() => import("@/templates/MorPankh_v1"), { ssr: false });
+const RajwadaTemplate = dynamic(() => import("@/templates/Rajwada_v1"), { ssr: false });
+const RoyalBaraatTemplate = dynamic(() => import("@/templates/RoyalBaraat_v1"), { ssr: false });
+const EternityTemplate = dynamic(() => import("@/templates/Eternity_v1"), { ssr: false });
 
 interface PhonePreviewProps {
   wedding: WeddingData;
@@ -29,6 +37,30 @@ function TemplateRenderer({ wedding }: { wedding: WeddingData }) {
     case "RoyalInvites_v1":
       return <RoyalInvitesTemplate {...props} />;
 
+    case "LotusLake_v1":
+      return <LotusLakeTemplate {...props} />;
+
+    case "RoseCourt_v1":
+      return <RoseCourtTemplate {...props} />;
+
+    case "Zardozi_v1":
+      return <ZardoziTemplate {...props} />;
+
+    case "HaveliGate_v1":
+      return <HaveliGateTemplate {...props} />;
+
+    case "MorPankh_v1":
+      return <MorPankhTemplate {...props} />;
+
+    case "Rajwada_v1":
+      return <RajwadaTemplate {...props} />;
+
+    case "RoyalBaraat_v1":
+      return <RoyalBaraatTemplate {...props} />;
+
+    case "Eternity_v1":
+      return <EternityTemplate {...props} />;
+
     default:
       return <SaloniJayTemplate {...props} />;
   }
@@ -43,6 +75,22 @@ export default function PhonePreview({ wedding }: PhonePreviewProps) {
       ? "#3a2a2a"
       : wedding.template_id === "RoyalInvites_v1"
       ? "#2c1a0e"
+      : wedding.template_id === "LotusLake_v1"
+      ? "#174a4a"
+      : wedding.template_id === "RoseCourt_v1"
+      ? "#4e5d43"
+      : wedding.template_id === "Zardozi_v1"
+      ? "#54182b"
+      : wedding.template_id === "HaveliGate_v1"
+      ? "#1d3a58"
+      : wedding.template_id === "MorPankh_v1"
+      ? "#0c3548"
+      : wedding.template_id === "Rajwada_v1"
+      ? "#8d4a45"
+      : wedding.template_id === "RoyalBaraat_v1"
+      ? "#0f5f66"
+      : wedding.template_id === "Eternity_v1"
+      ? "#2b060d"
       : "#2a1a0a";
 
   return (

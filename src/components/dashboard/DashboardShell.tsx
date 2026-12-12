@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Suspense, useState } from "react";
 import { signOut } from "firebase/auth";
 import { User } from "firebase/auth";
@@ -154,13 +154,10 @@ function EditorSectionLinks({ onClick }: { onClick?: () => void }) {
 }
 
 function Sidebar({ user, onClose }: { user: User; onClose?: () => void }) {
-  const router = useRouter();
   const { isAdmin } = useCustomer();
   const pathname = usePathname();
-  const handleSignOut = async () => {
-    await signOut(auth);
-    router.replace("/sign-in");
-  };
+  // DashboardGuard (dashboard/layout.tsx) clears the stored data and goes to /sign-in.
+  const handleSignOut = () => signOut(auth);
 
   return (
     <div className="flex flex-col h-full bg-white border-r border-[#E8E0D8]">

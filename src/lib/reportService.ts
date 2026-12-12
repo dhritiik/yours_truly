@@ -6,15 +6,16 @@
  * (added / edited / removed). Guests' RSVPs are NOT written here (guests may
  * not write reports): the Guest List page repairs the counters from live
  * RSVPs, Insights → Refresh recounts, and the shared /report page counts the
- * public guest docs on every view (countPublicGuests). Publishing recounts
- * once and overwrites. deleteCustomerData() freezes it (`final`) before the
+ * public guest docs on every view (countPublicGuests). Publishing overwrites the
+ * counters when it syncs the guest list (the sync already has every guest), and
+ * leaves them alone when it doesn't. deleteCustomerData() freezes it (`final`) before the
  * guest data goes; firestore.rules then rejects further changes.
  */
-import { doc, setDoc, updateDoc, getDocs, deleteDoc, increment, onSnapshot, FieldValue, Unsubscribe } from "firebase/firestore";
+import { doc, setDoc, updateDoc, getDocsFromServer, deleteDoc, increment, onSnapshot, FieldValue, Unsubscribe } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Customer, Guest, WeddingReport } from "@/lib/types";
 import { updateCustomer } from "@/lib/customerService";
-import { clearGuests, guestCollectionPath, publicGuestCollectionPath, rsvpsByGuestId } from "@/lib/guestService";
+import { answeredGuestsQuery, clearGuests, guestCollectionPath, rsvpsByGuestId } from "@/lib/guestService";
 
 type Counts = Pick<WeddingReport, "invites" | "accepted" | "declined" | "pending"> & {
   event_seats: Record<string, number>;
@@ -26,7 +27,7 @@ const STATUS_KEY = { Pending: "pending", Accepted: "accepted", Declined: "declin
 const reportRef = (slug: string) => doc(db, "wedding_reports", slug);
 
 /** What one guest record contributes to the report. */
-function contribution(g?: Guest): Counts {
+function contribution(g?: Pick<Guest, "rsvp_status" | "event_seats">): Counts {
   const c: Counts = { invites: 0, accepted: 0, declined: 0, pending: 0, event_seats: {} };
   if (!g) return c;
   c.invites = 1;
@@ -35,7 +36,7 @@ function contribution(g?: Guest): Counts {
   return c;
 }
 
-export function countGuests(guests: Guest[]): Counts {
+export function countGuests(guests: Pick<Guest, "rsvp_status" | "event_seats">[]): Counts {
   const total = contribution();
   guests.forEach((g) => {
     const c = contribution(g);
@@ -89,11 +90,11 @@ export function reportMatches(r: WeddingReport, c: Counts): boolean {
   return NUM_KEYS.every((k) => (r[k] ?? 0) === c[k]) && seats(r.event_seats) === seats(c.event_seats);
 }
 
-/** Full recount from Firestore. Only for publish and the pre-delete freeze. */
+/** Full recount from Firestore (1 read per guest + 1 per answer). Only for Insights → Refresh and the pre-delete freeze. */
 export async function recountGuests(customerId: string, slug: string): Promise<Counts> {
   const [privateSnap, publicSnap] = await Promise.all([
-    getDocs(guestCollectionPath(customerId)),
-    getDocs(publicGuestCollectionPath(slug)),
+    getDocsFromServer(guestCollectionPath(customerId)),
+    getDocsFromServer(answeredGuestsQuery(slug)),
   ]);
   // Guests write their RSVP to the public doc, so an actual answer there wins
   // (same rule as the Guest List screen: a public "Pending" doesn't override).
@@ -141,7 +142,7 @@ export async function getShareLink(report: WeddingReport): Promise<string> {
 export async function deleteCustomerData(customer: Customer, frozen: boolean): Promise<void> {
   const { customer_id: id, invitation_slug: slug } = customer;
   if (customer.deletion === "done" || !slug?.trim()) return;
-  await updateCustomer(id, { deletion: "started" });
+  await updateCustomer(id, { deletion: "started", guests_synced: "" });
   if (!frozen) await saveReport(slug, { ...(await recountGuests(id, slug)), final: true });
   await clearGuests(id, slug);
   await deleteDoc(doc(db, "weddings", slug));

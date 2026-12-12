@@ -40,6 +40,62 @@ const TEMPLATES: {
     accent: "#c79b4a",
     preview: withBasePath("/wedding-new-inv-fr-card-m-v01.webp"),
   },
+  {
+    id: "LotusLake_v1",
+    name: "Lotus Lake",
+    description: "Painted palace at dawn — a lotus blooms open, events flower on the water, guests float a lamp",
+    accent: "#a32f5d",
+    preview: withBasePath("/lotus-lake-hero-m.webp"),
+  },
+  {
+    id: "RoseCourt_v1",
+    name: "Rose Court",
+    description: "Sage & ivory garden — a flower curtain parts, petals hide the date, events climb a vine",
+    accent: "#6f8560",
+    preview: withBasePath("/rose-court-hero-m.webp"),
+  },
+  {
+    id: "Zardozi_v1",
+    name: "Zardozi",
+    description: "Everything embroidered — a gold cord unlaces velvet, events are sewn into hoops, the date is stitched on a calendar",
+    accent: "#9e2b3a",
+    preview: withBasePath("/zardozi-hero-m.webp"),
+  },
+  {
+    id: "HaveliGate_v1",
+    name: "Haveli Gate",
+    description: "Painted haveli doors swing open onto a palace at dusk — each event is a window whose shutters open",
+    accent: "#1d3a58",
+    preview: withBasePath("/haveli-gate-hero-m.webp"),
+  },
+  {
+    id: "MorPankh_v1",
+    name: "Mor Pankh",
+    description: "Krishna's peacock feather — plumes sweep open on the moonlit Yamuna, events in tail fans, guests play the flute",
+    accent: "#0f6f8c",
+    preview: withBasePath("/mor-pankh-hero-m.webp"),
+  },
+  {
+    id: "Rajwada_v1",
+    name: "Rajwada",
+    description: "Walk through palace arches to a pink Rajasthani palace — events are royal banners with pearls and tassels",
+    accent: "#b97771",
+    preview: withBasePath("/rajwada-hero-m.webp"),
+  },
+  {
+    id: "RoyalBaraat_v1",
+    name: "Royal Baraat",
+    description: "The couple drive through the palace gate — events are velvet scrolls that unroll as you scroll, with the car driving beside them",
+    accent: "#8c1230",
+    preview: withBasePath("/royal-baraat-hero-m.webp"),
+  },
+  {
+    id: "Eternity_v1",
+    name: "Eternity",
+    description: "Modern luxury — linked gold and diamond bands on bordeaux lacquer, hairline numerals, rings guests can turn",
+    accent: "#5d0f1e",
+    preview: withBasePath("/eternity-hero-m.webp"),
+  },
 ];
 
 interface TemplatePickerProps {
@@ -49,7 +105,7 @@ interface TemplatePickerProps {
 
 export default function TemplatePicker({ selected, onSelect }: TemplatePickerProps) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
       {TEMPLATES.map((t) => {
         const isActive = selected === t.id;
         return (

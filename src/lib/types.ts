@@ -142,6 +142,11 @@ export interface Customer {
   invitation_slug?: string;
   end_date?: string;
   /**
+   * guestsSyncMark() of the last full guest sync, "" while the live guest docs
+   * may be out of date. Publish skips the guest sync when it still matches.
+   */
+  guests_synced?: string;
+  /**
    * Set by "Delete data" on the Insights page (deleteCustomerData):
    * "started" = report frozen, deletes in progress (or failed halfway — retry);
    * "done" = draft + guest data are gone. Cleared on the next publish.
@@ -175,7 +180,7 @@ export interface WeddingReport {
 export interface WeddingData {
   wedding_id: string;
   slug: string;              // e.g., "saloni-jay-2025"
-  template_id: "SaloniJay_v1" | "WeddingElegant_v2" | "Anniversary_v3" | "RoyalInvites_v1";
+  template_id: "SaloniJay_v1" | "WeddingElegant_v2" | "Anniversary_v3" | "RoyalInvites_v1" | "LotusLake_v1" | "RoseCourt_v1" | "Zardozi_v1" | "HaveliGate_v1" | "MorPankh_v1" | "Rajwada_v1" | "RoyalBaraat_v1" | "Eternity_v1";
   couple: {
     bride: string;
     groom: string;

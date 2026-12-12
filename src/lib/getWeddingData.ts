@@ -4,6 +4,60 @@ import { unstable_cache } from "next/cache";
 import { db } from "@/lib/firebase";
 import { WeddingData } from "@/lib/types";
 
+/** Sample couple and venue for each painted template's demo invite. */
+const PAINTED_DEMOS: Record<string, { template_id: WeddingData["template_id"]; bride: string; groom: string; venue: string; ambient?: "none" }> = {
+  "lotus-lake-demo": { template_id: "LotusLake_v1", bride: "Ishani", groom: "Vivaan", venue: "Amrit Lake Palace, Pichola Road, Udaipur" },
+  "rose-court-demo": { template_id: "RoseCourt_v1", bride: "Naina", groom: "Kabir", venue: "Gulab Bagh Haveli, Civil Lines, Jaipur" },
+  "zardozi-demo": { template_id: "Zardozi_v1", bride: "Meher", groom: "Arjun", venue: "Resham Mahal Gardens, Ring Road, Surat" },
+  "haveli-gate-demo": { template_id: "HaveliGate_v1", bride: "Anaya", groom: "Veer", venue: "Chitra Haveli, Old City, Jodhpur" },
+  "mor-pankh-demo": { template_id: "MorPankh_v1", bride: "Radhika", groom: "Madhav", venue: "Kadamba Gardens, Parikrama Marg, Vrindavan" },
+  "rajwada-demo": { template_id: "Rajwada_v1", bride: "Padmini", groom: "Ranvijay", venue: "Gulab Mahal Palace, Amer Road, Jaipur" },
+  "royal-baraat-demo": { template_id: "RoyalBaraat_v1", bride: "Suhana", groom: "Aditya", venue: "Suryagarh Palace, Lake Road, Udaipur" },
+  "eternity-demo": { template_id: "Eternity_v1", bride: "Myra", groom: "Ahaan", venue: "The Glasshouse, Worli Sea Face, Mumbai", ambient: "none" },
+};
+
+/** Sample invite for the painted templates: every optional block switched on. */
+function paintedDemo(slug: string): WeddingData {
+  const { template_id, bride, groom, venue, ambient = "petals" } = PAINTED_DEMOS[slug];
+  const event = (event_id: string, event_name: string, date_display: string, time_display: string, description: string, more = {}) => ({
+    event_id, event_name, date_display, time_display, description,
+    timestamp: new Date().toISOString(), location_details: venue, maps_url: "https://maps.google.com", ...more,
+  });
+  return {
+    wedding_id: slug,
+    slug,
+    template_id,
+    couple: {
+      bride,
+      groom,
+      bride_parents: "Mr. Harish & Mrs. Leela Rathore",
+      groom_parents: "Mr. Dev & Mrs. Anjali Bhandari",
+      blessing_families: ["The Rathore Family", "The Bhandari Family"],
+      signoff_names: ["Aarav", "Tara", "Rohan"],
+    },
+    assets: { hero_image: "", logo_image: "" },
+    religious_header: "॥ श्री गणेशाय नमः ॥",
+    occasion_label: "wedding ceremony",
+    rsvp_enabled: true,
+    story_enabled: true,
+    story_cards: [
+      { id: "s1", date: "June 2021", title: "The first hello", image_url: "", description: "A delayed train, one empty seat and a shared umbrella." },
+      { id: "s2", date: "December 2023", title: "The question", image_url: "", description: "Asked at sunrise, answered before the sentence was finished." },
+    ],
+    events: [
+      event("e1", "Mehendi", "Friday, 12th February", "4:00 PM", "A celebration of colours, joy and the beautiful bond between friends and family", {
+        ambient_effect: ambient,
+        dress_code: { enabled: true, label: "Dress code", theme: "Greens and florals", shades: ["#5f8a5a", "#a9c48f", "#f0c95c"], note: "Comfortable sleeves for your mehendi" },
+      }),
+      event("e2", "Haldi", "Saturday, 13th February", "10:00 AM", "The day blossoms into shades of sunshine, laughter and memories"),
+      event("e3", "Dinner and Dancing", "Saturday, 13th February", "7:30 PM", "An evening of celebration, joy and togetherness", { event_group: "Sangeet", parking_note: "Valet parking at the east gate" }),
+      event("e4", "Wedding", "Sunday, 14th February", "6:30 PM", "Two hands are joined, two hearts are united and two families are bound together"),
+      event("e5", "Reception", "Monday, 15th February", "7:30 PM", "A grand celebration honouring love, togetherness and new beginnings\n(Followed by dinner)"),
+    ],
+    created_at: new Date().toISOString(),
+  };
+}
+
 /**
  * Fetch the public wedding document from Firestore.
  *
@@ -99,6 +153,7 @@ export const getWeddingData = unstable_cache(
         created_at: new Date().toISOString(),
       };
     }
+    if (Object.hasOwn(PAINTED_DEMOS, slug)) return paintedDemo(slug);
     // ── End demo mock data ─────────────────────────────────────────────────
 
     try {

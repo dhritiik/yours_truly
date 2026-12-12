@@ -1,0 +1,123 @@
+/* Haveli Gate. Breakpoints are container queries, not media queries: the dashboard's
+   phone preview renders the template in a 515px box on a laptop-wide screen. */
+.root {
+  --hg-ink: #3a1d16; --hg-madder: #8f2a26; --hg-indigo: #1d3a58; --hg-plaster: #f5e6c8; --hg-ochre: #d99a34; --hg-lamp: #ffcf7d;
+  position: fixed; inset: 0; container-type: size; background: var(--hg-plaster); color: var(--hg-ink);
+  font-family: var(--font-body), serif; font-size: 1.2rem; line-height: 1.45;
+}
+.root :global(.font-body) { font-family: var(--font-body), serif; }
+.scroller { position: absolute; inset: 0; overflow: hidden auto; scroll-behavior: smooth; }
+.display { font-family: var(--tpl-display), serif; font-weight: 400; line-height: 1.1; }
+.names { font-size: clamp(1.4rem, min(16cqw, calc(128cqw / var(--len))), 5.8rem); overflow-wrap: anywhere; }
+.heading { font-size: clamp(2.1rem, 8cqw, 3.4rem); text-align: center; text-wrap: balance; }
+.story :global(.font-display) { font-family: var(--tpl-display), serif; } /* photo captions in the shared story section */
+.root :focus-visible { outline: 3px solid var(--hg-ochre); outline-offset: 3px; }
+
+.fab {
+  position: absolute; right: 16px; bottom: 16px; z-index: 30; display: grid; place-items: center; width: 48px; height: 48px;
+  border-radius: 50%; background: var(--hg-plaster); color: var(--hg-madder); border: 2px solid var(--hg-ochre); box-shadow: 0 6px 18px #16080460;
+}
+
+/* ── Intro: a plaque across the closed doors ── */
+.prompt { display: grid; place-items: center; height: 100%; padding: 34vh 20px 0; font-family: var(--font-body), serif; font-size: 1.2rem; color: #3a1d16; }
+.plaque { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: min(84vw, 440px); padding: 20px 28px 24px; text-align: center; background: #f5e6c8; border: 3px solid #d99a34; outline: 6px solid #8f2a26; border-radius: 6px; box-shadow: 0 14px 34px #1206029e; overflow-wrap: anywhere; }
+.plaque > span:first-child { text-wrap: balance; }
+.plaqueNames { font-family: var(--tpl-display), serif; font-size: clamp(1.4rem, min(8vw, calc(120vw / var(--both))), 2.5rem); line-height: 1.15; color: #8f2a26; }
+.tap { margin-top: 10px; padding: 9px 24px; border-radius: 999px; background: #1d3a58; color: #fff3da; font-weight: 600; animation: glow 2.4s ease-out infinite; }
+@keyframes glow { 0% { box-shadow: 0 0 0 0 #1d3a5899; } 100% { box-shadow: 0 0 0 18px #1d3a5800; } }
+
+/* ── Hero ── */
+.hero { position: relative; min-height: 100cqh; display: flex; flex-direction: column; align-items: center; justify-content: space-between; overflow: hidden; text-align: center; padding: clamp(20px, 5cqh, 52px) 20px 20px; color: #fff3da; }
+.heroArt { position: absolute; inset: 0; background: linear-gradient(#2a165c8c, #4a1f6673 26%, #3a1a5c00 44%), var(--hero-m) center / cover; }
+.photo .heroArt::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#1a1440b3, #1a144080 36%, #1a144000 62%); }
+.heroText { position: relative; max-width: 94cqw; text-shadow: 0 1px 8px #2a1748, 0 0 3px #2a1748; }
+.crest { width: clamp(110px, 17cqh, 190px); height: clamp(56px, 8.7cqh, 98px); object-fit: contain; margin: 0 auto 6px; }
+.heroText p { text-wrap: balance; font-size: clamp(1.1rem, 2.5cqh, 1.45rem); }
+.heroNames { color: #ffe6ae; font-size: clamp(1.5rem, min(14.5cqw, 8cqh, calc(122cqw / var(--len))), 5.8rem); margin: .06em 0 .14em; }
+.heroNames span { display: block; }
+.heroNames em { font-style: normal; }
+.heroGuest { background: var(--hg-plaster); color: var(--hg-ink); border: 2px solid var(--hg-ochre); border-radius: 6px; padding: 9px 28px 11px; max-width: 86cqw; box-shadow: 0 8px 26px #1c0d2a80; line-height: 1.2; overflow-wrap: anywhere; }
+.heroGuest strong { display: block; font-family: var(--tpl-display), serif; font-weight: 400; font-size: 1.35rem; color: var(--hg-madder); }
+.heroFoot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.scrollCue { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #f5e6c8e6; color: var(--hg-madder); animation: nudge 2s ease-in-out infinite; }
+@keyframes nudge { 50% { transform: translateY(7px); } }
+
+/* ── Invitation, painted on the plaster ── */
+.frieze { position: absolute; inset: 0 0 auto; height: clamp(44px, 7cqw, 72px); background: var(--border) top center / auto 100% repeat-x; box-shadow: 0 5px 14px #16080459; }
+.invite { position: relative; padding: clamp(100px, 15cqw, 160px) 22px clamp(64px, 10cqw, 110px); text-align: center; background: var(--hg-plaster); }
+.column { max-width: 680px; margin: 0 auto; background: var(--hg-plaster); box-shadow: 0 0 24px 26px var(--hg-plaster); } /* keeps the painted flowers off the text */
+.families { font-size: 1.5rem; font-weight: 600; font-style: italic; margin: 6px 0 22px; }
+.guestLine { margin: 22px 0 10px; }
+.guestLine strong { display: block; font-family: var(--tpl-display), serif; font-weight: 400; font-size: clamp(1.5rem, 6.6cqw, 2.2rem); color: var(--hg-indigo); line-height: 1.25; overflow-wrap: anywhere; }
+.couple { margin: 18px 0 26px; color: var(--hg-madder); }
+.couple small { display: block; font-size: 1.15rem; font-style: italic; color: var(--hg-ink); margin-top: 6px; }
+.couple i { display: block; font-style: normal; font-size: 2rem; color: #a86a12; margin: 6px 0; }
+.note { margin: 14px auto 26px; max-width: 460px; padding: 16px 22px; background: #fff7e4; border: 2px solid var(--hg-ochre); border-radius: 6px; font-style: italic; overflow-wrap: anywhere; }
+.signoff { margin-top: 30px; }
+.signoff strong { display: block; font-size: 1.35rem; font-weight: 600; color: var(--hg-madder); }
+
+/* ── Events: one jharokha each ── */
+.events { position: relative; background: radial-gradient(120% 60% at 50% 30%, #2b5277, #1d3a58 60%, #152a42); color: #fdf0d6; padding: clamp(110px, 17cqw, 180px) 22px clamp(70px, 11cqw, 120px); overflow: hidden; }
+.eventsInner { position: relative; z-index: 1; max-width: 980px; margin: 0 auto; }
+.groupTitle { font-size: clamp(1.5rem, 6cqw, 2.1rem); color: var(--hg-lamp); text-align: center; margin-top: 64px; }
+.event { display: grid; gap: 20px; justify-items: center; text-align: center; margin-top: 56px; }
+.groupTitle + .event { margin-top: 32px; }
+.window { position: relative; width: min(72cqw, 310px); aspect-ratio: 900 / 1620; perspective: 1100px; filter: drop-shadow(0 18px 22px #0a1626a6); }
+.part { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* the shutters and the frame are the same size; the hinges are at the arch's jambs */
+.shutter-l, .shutter-r { transition: transform 2.2s .35s cubic-bezier(.5, .05, .2, 1); }
+.shutter-l { transform-origin: 16.5% 50%; }
+.shutter-r { transform-origin: 83.5% 50%; }
+.open .shutter-l { transform: rotateY(80deg); }
+.open .shutter-r { transform: rotateY(-80deg); }
+.view { position: absolute; inset: 32% 13% 17.6%; display: grid; place-items: center; overflow: hidden; background: linear-gradient(#3a3470, #a85a86 45%, #f3a56f 78%, #ffd18e); }
+.view img { width: 74%; margin-top: 22%; filter: drop-shadow(0 6px 10px #3a143066); transform: scale(.8); transition: transform 2.4s .6s cubic-bezier(.2, .8, .25, 1); }
+.view .cover { width: 100%; height: 100%; margin: 0; object-fit: cover; filter: none; transform: scale(1.12); }
+.open .view img { transform: none; }
+.details { width: 100%; max-width: 480px; overflow-wrap: anywhere; }
+.eventName { font-size: clamp(1.8rem, 7.6cqw, 2.7rem); }
+.when { font-size: 1.3rem; font-weight: 600; color: var(--hg-lamp); margin: 8px 0 12px; }
+.venue { margin-top: 16px; }
+.venue strong { display: block; font-size: 1.3rem; font-weight: 600; }
+.seats { margin-top: 14px; color: var(--hg-lamp); font-weight: 600; }
+.button { display: inline-block; margin-top: 18px; padding: 10px 28px; border-radius: 6px; font-weight: 600; font-size: 1.15rem; background: var(--hg-ochre); color: #2a120c; transition: background .2s; }
+.button:hover { background: #f0b552; }
+
+/* ── Countdown in wall niches ── */
+.count { padding: clamp(60px, 10cqw, 110px) 14px; text-align: center; background: #b4583a; background-image: radial-gradient(90% 90% at 50% 20%, #c96f49, #a24a30); color: #fff3da; }
+.niches { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(4px, 1.6cqw, 18px); max-width: 720px; margin: 24px auto 0; }
+.niche { aspect-ratio: 360 / 460; background: var(--niche) center / 100% 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-top: 14%; font-size: clamp(.9rem, 3.4cqw, 1.2rem); line-height: 1.2; filter: drop-shadow(0 10px 14px #3a120a73); }
+.niche b { font-family: var(--tpl-display), serif; font-weight: 400; font-size: clamp(1.6rem, 8.4cqw, 3.4rem); line-height: 1.05; color: var(--hg-lamp); font-variant-numeric: lining-nums tabular-nums; }
+
+/* ── Farewell ── The sky colour runs on above the painting, so it fits any length of text. */
+.farewell { position: relative; overflow: hidden; background: #0a0e28; color: #fdf0d6; text-align: center; padding: clamp(64px, 10cqw, 110px) 22px 152cqw; }
+.night { position: absolute; left: 0; right: 0; bottom: 0; aspect-ratio: 9 / 16; background: var(--night-m) bottom / cover; mask-image: linear-gradient(#0000, #000 9%); }
+.farewellText { position: relative; }
+.farewellNames { color: var(--hg-lamp); margin-top: 8px; font-size: clamp(1.8rem, min(10cqw, calc(128cqw / var(--both))), 4rem); }
+
+@container (min-aspect-ratio: 1/1) {
+  .heroArt { background-image: linear-gradient(#2a165c8c, #4a1f6673 26%, #3a1a5c00 44%), var(--hero-d); }
+  .night { aspect-ratio: 16 / 9; background-image: var(--night-d); }
+  .farewell { padding-bottom: 44cqw; }
+}
+@container (min-aspect-ratio: 1/1) and (max-height: 500px) { /* phone held sideways */
+  .heroArt { background-position: 50% 0; }
+}
+@container (max-height: 600px) { .hero .crest { display: none; } } /* small phones: keep the date off the dome */
+@container (min-width: 560px) {
+  .heroNames { font-size: clamp(2.2rem, min(8cqw, 10.5cqh, calc(128cqw / var(--both))), 5.8rem); }
+  .heroNames span { display: inline; }
+}
+@container (min-width: 760px) {
+  .invite { background: var(--hg-plaster) var(--tile) center / 260px; } /* on a phone the text covers the whole wall */
+  .event { grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; margin-top: 80px; text-align: left; }
+  .flip .window { order: 2; }
+  .flip .details { justify-self: end; }
+  .window { width: 360px; }
+  .details > div, .details > div > div { align-items: flex-start; text-align: left; } /* dress code, centred by its shared component */
+  .details > div > div > div { padding-left: 0; rotate: 1deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scrollCue, .tap { animation: none; }
+  .shutter-l, .shutter-r, .view img { transition: none; }
+}

@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Users, Upload, Plus, Trash2, Copy, Check, MessageCircle,
   ChevronDown, ChevronUp, Search, X, AlertTriangle, FileText,
-  CheckCircle2, Clock, XCircle, Download, CalendarDays,
+  CheckCircle2, Clock, XCircle, Download, CalendarDays, RefreshCw,
 } from "lucide-react";
 import { useCustomer } from "@/contexts/CustomerContext";
 import { useWedding } from "@/contexts/WeddingContext";
@@ -35,18 +35,19 @@ import {
   subscribeToPublicRsvps,
   importGuests,
   saveGuest,
-  updateGuest,
   deleteGuest,
   clearGuests,
   publishGuestList,
-  syncSingleGuestToPublic,
   addGuestsToPublic,
+  guestsSyncMark,
   buildMagicLink,
   newLinkKey,
   buildWhatsAppUrl,
   generateGuestSlug,
+  type GuestLiveTarget,
   type RsvpState,
 } from "@/lib/guestService";
+import { updateCustomer } from "@/lib/customerService";
 
 /** Import choice when the list already has guests. */
 type ImportMode = "append" | "replace";
@@ -657,12 +658,14 @@ function GuestRow({
   events,
   wedding,
   uid,
+  live,
   onDelete,
 }: {
   guest: Guest;
   events: WeddingEvent[];
   wedding: WeddingData;
   uid: string;
+  live: GuestLiveTarget;
   onDelete: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -679,15 +682,10 @@ function GuestRow({
     const updated: Guest = { ...editing, link_key: newLinkKey() };
 
     try {
-      // Update private collection (source of truth)
-      await updateGuest(uid, updated);
-
-      // Update only THIS guest in the public collection — O(1) instead of O(N×3).
+      // Private + public copy of only THIS guest, in one batch.
       // Passing the old guest removes its public doc if the id changed.
-      if (wedding.slug?.trim()) {
-        await syncSingleGuestToPublic(wedding.slug, updated, wedding.end_date, guest);
-        await bumpReport(wedding.slug, guest, updated);
-      }
+      await saveGuest(uid, updated, live, guest);
+      await bumpReport(live.slug, guest, updated);
       setExpanded(false);
     } catch (e) {
       console.error("Guest save failed", e);
@@ -857,12 +855,14 @@ function AddGuestModal({
   events,
   wedding,
   uid,
+  live,
   onClose,
   existingGuestSlugs,
 }: {
   events: WeddingEvent[];
   wedding: WeddingData;
   uid: string;
+  live: GuestLiveTarget;
   onClose: () => void;
   existingGuestSlugs: Set<string>;
 }) {
@@ -881,7 +881,8 @@ function AddGuestModal({
       guest_id: crypto.randomUUID(),
       wedding_id: wedding.wedding_id,
       name: name.trim(),
-      phone_number: phone.trim() || undefined,
+      // No undefined values: Firestore rejects them.
+      ...(phone.trim() && { phone_number: phone.trim() }),
       guest_token: crypto.randomUUID(),
       guest_slug: generateGuestSlug(name.trim(), existingGuestSlugs),
       link_key: newLinkKey(),
@@ -892,14 +893,9 @@ function AddGuestModal({
       imported_via: "manual",
     };
 
-    // Write to private (source of truth)
-    await saveGuest(uid, guest);
-
-    // Write only this guest to public — not a full publishGuestList
-    if (wedding.slug?.trim()) {
-      await syncSingleGuestToPublic(wedding.slug, guest, wedding.end_date);
-      await bumpReport(wedding.slug, undefined, guest);
-    }
+    // Private + public copy of only this guest, in one batch — not a full publishGuestList
+    await saveGuest(uid, guest, live);
+    await bumpReport(live.slug, undefined, guest);
 
     setSaving(false);
     onClose();
@@ -965,7 +961,7 @@ function AddGuestModal({
 
 export default function GuestsPage() {
   // Customer selection and wedding data come from shared contexts — no redundant Firestore reads
-  const { selectedCustomerId } = useCustomer();
+  const { selectedCustomerId, selectedCustomer } = useCustomer();
   const { wedding, addEvent, updateEvent, removeEvent } = useWedding();
 
   const [rawGuests, setGuests] = useState<Guest[]>([]);
@@ -984,6 +980,7 @@ export default function GuestsPage() {
   const [showImport, setShowImport] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [resyncing, setResyncing] = useState(false);
 
   // Realtime guest listener (private collection — source of truth)
   // Which customer / slug the loaded data belongs to, so the report repair
@@ -1029,13 +1026,48 @@ export default function GuestsPage() {
 
   // ── Handlers ─────────────────────────────────────────────────────────────────
 
+  const live: GuestLiveTarget = { slug: wedding?.slug, endDate: wedding?.end_date, syncMark: selectedCustomer?.guests_synced };
+
+  /**
+   * Run a change that touches many guests. Publish skips the guest sync while
+   * guests_synced is set, so unset it meanwhile: if the change stops halfway,
+   * the next Publish repairs the live list. Pass `fullSync` when `work` rewrites
+   * every live guest doc, so the list counts as synced even if it didn't before.
+   */
+  const bulkGuestChange = async (work: () => Promise<void>, fullSync = false) => {
+    if (!selectedCustomerId) return;
+    const mark = guestsSyncMark(live.slug, live.endDate);
+    if (live.syncMark) await updateCustomer(selectedCustomerId, { guests_synced: "" });
+    await work();
+    if (fullSync || live.syncMark === mark) await updateCustomer(selectedCustomerId, { guests_synced: mark });
+  };
+
+  /** Rewrite every live guest doc from the private list (RSVPs are kept). */
+  const handleResync = async () => {
+    const slug = wedding?.slug?.trim();
+    if (!selectedCustomerId || !slug) return;
+    setResyncing(true);
+    try {
+      await bulkGuestChange(async () => {
+        const synced = await publishGuestList(selectedCustomerId, slug, wedding?.end_date);
+        await saveReport(slug, countGuests(synced));
+      }, true);
+      alert("All guest links are up to date.");
+    } catch (e) {
+      console.error("Re-sync failed", e);
+      alert("The re-sync didn't finish. Please try again.");
+    } finally {
+      setResyncing(false);
+    }
+  };
+
   /**
    * CSV import.
    * - "append" (only offered when the list has guests): add the file's guests
    *   to the list. Existing guests, their links and RSVPs are untouched;
    *   optionally skip names already on the list.
    * - "replace" / empty list: clear both private + public, batch-write to
-   *   private, then smart-publish to public (publishGuestList mirrors all).
+   *   private, then add them all to public.
    */
   const handleCsvImport = async (result: CsvImportResult, mode: ImportMode, skipExisting: boolean) => {
     if (!selectedCustomerId || !wedding) return;
@@ -1055,28 +1087,22 @@ export default function GuestsPage() {
       }
       const slug = wedding.slug?.trim();
 
-      if (append) {
-        if (toImport.length === 0) {
-          alert("Everyone in this file is already on your list — nothing to add.");
-          return;
-        }
-        const taken = guests.map((g) => g.guest_slug).filter((s): s is string => !!s);
+      if (append && toImport.length === 0) {
+        alert("Everyone in this file is already on your list — nothing to add.");
+        return;
+      }
+      await bulkGuestChange(async () => {
+        // clearGuests also clears the public collection when slug is provided
+        if (!append) await clearGuests(selectedCustomerId, slug || undefined);
+        const kept = append ? guests : [];
+        const taken = kept.map((g) => g.guest_slug).filter((s): s is string => !!s);
         const imported = await importGuests(selectedCustomerId, wedding.wedding_id, toImport, taken);
         if (slug) {
-          // Only the new guests go public — nobody else's doc is rewritten.
+          // Only the new guests go public — nobody else's doc is read or rewritten.
           await addGuestsToPublic(slug, imported, wedding.end_date);
-          await saveReport(slug, countGuests([...guests, ...imported])).catch(console.warn);
+          await saveReport(slug, countGuests([...kept, ...imported])).catch(console.warn);
         }
-      } else {
-        // clearGuests also clears the public collection when slug is provided
-        await clearGuests(selectedCustomerId, slug || undefined);
-        const imported = await importGuests(selectedCustomerId, wedding.wedding_id, toImport);
-        if (slug) {
-          await publishGuestList(selectedCustomerId, slug, wedding.end_date);
-          // Import replaces the whole list, so the report restarts from it.
-          await saveReport(slug, countGuests(imported)).catch(console.warn);
-        }
-      }
+      });
       setShowImport(false);
     } catch (e) {
       console.error("Import failed", e);
@@ -1092,18 +1118,17 @@ export default function GuestsPage() {
    */
   const handleDelete = async (guest: Guest) => {
     if (!selectedCustomerId) return;
-    await deleteGuest(selectedCustomerId, guest, wedding?.slug?.trim() ? wedding.slug : undefined);
+    await deleteGuest(selectedCustomerId, guest, live);
     await bumpReport(wedding?.slug, guest, undefined);
   };
 
   const handleClearAll = async () => {
     if (!selectedCustomerId || guests.length === 0) return;
     if (!confirm(`Delete all ${guests.length} guests? This cannot be undone.`)) return;
-    await clearGuests(
-      selectedCustomerId,
-      wedding?.slug?.trim() ? wedding.slug : undefined
-    );
-    if (wedding?.slug?.trim()) await saveReport(wedding.slug, countGuests([])).catch(console.warn);
+    await bulkGuestChange(async () => {
+      await clearGuests(selectedCustomerId, wedding?.slug?.trim() ? wedding.slug : undefined);
+      if (wedding?.slug?.trim()) await saveReport(wedding.slug, countGuests([])).catch(console.warn);
+    });
   };
 
   const events = wedding?.events ?? [];
@@ -1111,6 +1136,9 @@ export default function GuestsPage() {
 
   // Links open only once the invite is published (the public guest docs exist).
   const linksLive = !!wedding?.published_at && !!wedding.slug?.trim();
+  // Re-sync would push an unpublished link name or end date to every guest; Publish does that itself.
+  const canResync = linksLive && selectedCustomer?.invitation_slug === wedding.slug.trim()
+    && (selectedCustomer.end_date ?? "") === (wedding.end_date?.trim() ?? "");
 
   /** The imported sheet's own columns + every guest's personal link, as .xlsx. */
   const handleExport = () => {
@@ -1137,7 +1165,7 @@ export default function GuestsPage() {
     ),
   };
 
-  if (guestsLoading || !selectedCustomerId) {
+  if (guestsLoading || !selectedCustomerId || !wedding) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="w-10 h-10 rounded-full border-4 animate-spin" style={{ borderColor: "hsl(43,75%,50%)", borderTopColor: "transparent" }} />
@@ -1180,6 +1208,16 @@ export default function GuestsPage() {
               className="font-sans text-xs px-3 py-2 rounded-xl border border-[#E8E0D8] text-muted-foreground hover:bg-[#F5EFE6] transition-colors flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Download className="h-3.5 w-3.5" /> Export links
+            </button>
+          )}
+          {guests.length > 0 && linksLive && (
+            <button
+              onClick={handleResync}
+              disabled={!canResync || resyncing}
+              title={canResync ? "Use this if a guest's link shows old details. Rewrites every live guest link; RSVPs are kept." : "The link name or end date changed. Press Publish instead: it updates every guest."}
+              className="font-sans text-xs px-3 py-2 rounded-xl border border-[#E8E0D8] text-muted-foreground hover:bg-[#F5EFE6] transition-colors flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${resyncing ? "animate-spin" : ""}`} /> {resyncing ? "Re-syncing…" : "Re-sync guests"}
             </button>
           )}
           <button
@@ -1285,6 +1323,7 @@ export default function GuestsPage() {
               events={events}
               wedding={wedding!}
               uid={selectedCustomerId}
+              live={live}
               onDelete={() => handleDelete(guest)}
             />
           ))}
@@ -1298,6 +1337,7 @@ export default function GuestsPage() {
             events={events}
             wedding={wedding}
             uid={selectedCustomerId}
+            live={live}
             onClose={() => setShowAddModal(false)}
             existingGuestSlugs={new Set(guests.map((g) => g.guest_slug).filter((s): s is string => !!s))}
           />

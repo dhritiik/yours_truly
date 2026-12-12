@@ -4,7 +4,8 @@
  * TemplateAmbientBackground
  *
  * Shared ambient particle-effect background used by every invitation template
- * (SaloniJay_v1, WeddingElegant_v2, Anniversary_v3, RoyalInvites_v1).
+ * (SaloniJay_v1, WeddingElegant_v2, Anniversary_v3, RoyalInvites_v1, LotusLake_v1, RoseCourt_v1,
+ * Zardozi_v1, HaveliGate_v1, MorPankh_v1, Rajwada_v1, RoyalBaraat_v1, Eternity_v1).
  *
  * This used to be copy-pasted into each of the 4 template files (~90 lines
  * duplicated x4 = ~360 lines of identical code). Consolidating it here means:
@@ -273,13 +274,15 @@ const StarryEffect = memo(function StarryEffect({ imageUrl }: EffectProps) {
 interface AmbientBackgroundProps {
   currentTheme: ThemeType;
   customParticleUrl?: string;
+  /** Particles only: the template paints its own section background. */
+  transparent?: boolean;
 }
 
 // Memoized so unrelated re-renders of the parent template (e.g. every
 // keystroke while editing wedding text in the dashboard) don't remount this
 // entire particle tree — it only re-renders when currentTheme or
 // customParticleUrl actually change.
-export const AmbientBackground = memo(function AmbientBackground({ currentTheme, customParticleUrl }: AmbientBackgroundProps) {
+export const AmbientBackground = memo(function AmbientBackground({ currentTheme, customParticleUrl, transparent }: AmbientBackgroundProps) {
   // Honour the OS "reduce motion" setting: keep the themed background colour
   // (it carries the mood of each event) but drop the animated particles, which
   // are pure decoration and the most expensive part of the page.
@@ -303,11 +306,11 @@ export const AmbientBackground = memo(function AmbientBackground({ currentTheme,
   return (
     <motion.div
       ref={containerRef}
-      className={`absolute inset-0 -z-10 transition-colors duration-1000 ${getBgClass()}`}
+      className={`absolute inset-0 ${transparent ? "" : `-z-10 transition-colors duration-1000 ${getBgClass()}`}`}
       initial={false}
-      animate={{ backgroundColor: currentTheme === "reception" ? "#0f172a" : "#ffffff" }}
+      animate={transparent ? {} : { backgroundColor: currentTheme === "reception" ? "#0f172a" : "#ffffff" }}
     >
-      <div className={`absolute inset-0 transition-opacity duration-1000 ${currentTheme === "reception" ? "opacity-0" : "opacity-40 bg-white/50"}`} />
+      {!transparent && <div className={`absolute inset-0 transition-opacity duration-1000 ${currentTheme === "reception" ? "opacity-0" : "opacity-40 bg-white/50"}`} />}
       <AnimatePresence mode="wait">
         {!prefersReducedMotion && currentTheme === "mayra" && (
           <motion.div key="mayra" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 1 }}>

@@ -10,7 +10,9 @@
  * - Public collection is a mirror for guest-facing magic link views.
  * - Guests' RSVPs are written to the PUBLIC doc only (RsvpSection); the dashboard overlays them.
  * - publishGuestList() uses a smart merge — preserves rsvp_status from public.
- * - Individual guest edits call syncSingleGuestToPublic() — O(1) not O(N×3).
+ * - Single adds/edits/deletes write private + public in ONE batch (saveGuest,
+ *   deleteGuest), so the two can't drift apart. That is what lets Publish skip
+ *   publishGuestList() while customers/{id}.guests_synced matches (guestsSyncMark).
  *
  * Security improvements (§4.1):
  * - phone_number is NEVER written to the public collection. It's only stored in
@@ -24,18 +26,18 @@
 import {
   collection,
   doc,
-  setDoc,
-  getDocs,
+  getDocsFromServer,
   writeBatch,
   query,
+  where,
   orderBy,
   onSnapshot,
-  Unsubscribe,
-  WriteBatch,
+  type Unsubscribe,
+  type WriteBatch,
   Timestamp,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { Guest } from "@/lib/types";
+import type { Guest } from "@/lib/types";
 import { endOfDay } from "@/lib/expiry";
 
 /**
@@ -46,6 +48,33 @@ import { endOfDay } from "@/lib/expiry";
 export function expiryStamp(endDate?: string): { expire_at?: Timestamp } {
   const d = endOfDay(endDate);
   return d ? { expire_at: Timestamp.fromDate(d) } : {};
+}
+
+/** Where guest changes go live: the draft's slug + end date, and the customer's `guests_synced`. */
+export interface GuestLiveTarget {
+  slug?: string;
+  endDate?: string;
+  syncMark?: string;
+}
+
+/**
+ * Value of customers/{id}.guests_synced after a full publishGuestList(): which
+ * slug and expiry every public guest doc was written for. While it still equals
+ * this, Publish has nothing to sync. Bump "v1" if the public guest doc changes
+ * shape or id, so the next Publish of every wedding rewrites them.
+ */
+export const guestsSyncMark = (slug = "", endDate?: string) =>
+  `v1|${slug.trim()}|${endOfDay(endDate)?.toISOString() ?? ""}`;
+
+/**
+ * Part of every single-guest batch. If the draft's slug or end date changed
+ * since the last full sync, this write goes to (or is stamped for) the new one
+ * only, so the old mark must not be trusted again, even if the draft is reverted.
+ */
+function dropStaleSyncMark(batch: WriteBatch, uid: string, live: GuestLiveTarget) {
+  if (live.syncMark && live.syncMark !== guestsSyncMark(live.slug, live.endDate)) {
+    batch.update(doc(db, "customers", uid), { guests_synced: "" });
+  }
 }
 
 // Firestore batch limit is 500 operations; use 490 as a safe margin.
@@ -156,15 +185,20 @@ async function commitInChunks(
 /**
  * Subscribe to the user's private guest list in real-time.
  * Returns an unsubscribe function.
+ *
+ * The browser cache (firebase.ts) would first hand over the list as it was last
+ * time. Wait for the server's answer instead, so old links are never exported
+ * and old counts never saved to the report. Only changed docs are read for it.
  */
 export function subscribeToGuests(
   uid: string,
   callback: (guests: Guest[]) => void
 ): Unsubscribe {
   const q = query(guestCollectionPath(uid), orderBy("created_at", "asc"));
-  return onSnapshot(q, (snap) => {
-    const guests = snap.docs.map((d) => d.data() as Guest);
-    callback(guests);
+  let synced = false;
+  return onSnapshot(q, { includeMetadataChanges: true }, (snap) => {
+    synced ||= !snap.metadata.fromCache;
+    if (synced) callback(snap.docs.map((d) => d.data() as Guest));
   });
 }
 
@@ -195,24 +229,51 @@ export function rsvpsByGuestId(publicDocs: Guest[]): Map<string, RsvpState> {
 }
 
 /**
+ * Public docs of guests who have answered. "Pending" ones hold nothing that
+ * rsvpsByGuestId() uses, so they are never read.
+ */
+export const answeredGuestsQuery = (slug: string) =>
+  query(publicGuestCollectionPath(slug), where("rsvp_status", "in", ["Accepted", "Declined"]));
+
+/**
  * Realtime map of guest_id -> RSVP answer from the PUBLIC guest collection.
- * Overlay this on the private list.
+ * Overlay this on the private list. Waits for the server like subscribeToGuests.
  */
 export function subscribeToPublicRsvps(
   slug: string,
   callback: (m: Map<string, RsvpState>) => void
 ): Unsubscribe {
-  return onSnapshot(publicGuestCollectionPath(slug), (snap) => {
-    callback(rsvpsByGuestId(snap.docs.map((d) => d.data() as Guest)));
+  let synced = false;
+  return onSnapshot(answeredGuestsQuery(slug), { includeMetadataChanges: true }, (snap) => {
+    synced ||= !snap.metadata.fromCache;
+    if (synced) callback(rsvpsByGuestId(snap.docs.map((d) => d.data() as Guest)));
     // On error report nothing: an empty map would read as "nobody has RSVP'd".
   }, (e) => console.warn("Live RSVPs unavailable:", e));
 }
 
 // ── Write operations ──────────────────────────────────────────────────────────
 
-/** Add or fully overwrite a single guest record in the private collection only. */
-export async function saveGuest(uid: string, guest: Guest): Promise<void> {
-  await setDoc(guestDocPath(uid, guest.guest_id), guest);
+/**
+ * Add or overwrite ONE guest: the private record and its public copy (private
+ * fields stripped) in one batch, so both are saved or neither.
+ *
+ * Pass `previous` (the guest before the edit) when editing: if its public doc id
+ * differs, the old doc is deleted too, so no orphan is left. The guest object
+ * must already carry the live RSVP (the Guest List overlays it), since this
+ * overwrites the public doc.
+ */
+export async function saveGuest(uid: string, guest: Guest, live: GuestLiveTarget, previous?: Guest): Promise<void> {
+  const batch = writeBatch(db);
+  batch.set(guestDocPath(uid, guest.guest_id), guest);
+  const slug = live.slug?.trim();
+  if (slug) {
+    const id = publicGuestId(guest);
+    batch.set(publicGuestPath(slug, id), { ...toPublicGuest(guest), ...expiryStamp(live.endDate) });
+    const old = previous && publicGuestId(previous);
+    if (old && old !== id) batch.delete(publicGuestPath(slug, old));
+  }
+  dropStaleSyncMark(batch, uid, live);
+  await batch.commit();
 }
 
 /**
@@ -245,22 +306,18 @@ export async function importGuests(
   return saved;
 }
 
-/** Update a guest record in the private collection. */
-export async function updateGuest(uid: string, guest: Guest): Promise<void> {
-  await setDoc(guestDocPath(uid, guest.guest_id), guest);
-}
-
 /**
  * Delete a guest from the private list AND the public collection.
- * Always pass `slug` if the invitation is published — keeps both in sync and
+ * Always pass `live.slug` if the invitation is published — keeps both in sync and
  * avoids orphaned guest documents in the public collection.
  */
-export async function deleteGuest(uid: string, guest: Guest, slug?: string): Promise<void> {
+export async function deleteGuest(uid: string, guest: Guest, live: GuestLiveTarget): Promise<void> {
   const batch = writeBatch(db);
   batch.delete(guestDocPath(uid, guest.guest_id));
-  if (slug?.trim()) {
-    batch.delete(publicGuestPath(slug, publicGuestId(guest)));
+  if (live.slug?.trim()) {
+    batch.delete(publicGuestPath(live.slug, publicGuestId(guest)));
   }
+  dropStaleSyncMark(batch, uid, live);
   await batch.commit();
 }
 
@@ -270,7 +327,7 @@ export async function deleteGuest(uid: string, guest: Guest, slug?: string): Pro
  * Always pass `slug` for published invitations.
  */
 export async function clearGuests(uid: string, slug?: string): Promise<void> {
-  const privateSnap = await getDocs(guestCollectionPath(uid));
+  const privateSnap = await getDocsFromServer(guestCollectionPath(uid));
 
   const privateOps: Array<(batch: WriteBatch) => void> = [];
   privateSnap.docs.forEach((d) => {
@@ -279,7 +336,7 @@ export async function clearGuests(uid: string, slug?: string): Promise<void> {
   await commitInChunks(privateOps);
 
   if (slug?.trim()) {
-    const publicSnap = await getDocs(publicGuestCollectionPath(slug));
+    const publicSnap = await getDocsFromServer(publicGuestCollectionPath(slug));
     const publicOps: Array<(batch: WriteBatch) => void> = [];
     publicSnap.docs.forEach((d) => {
       publicOps.push((batch) => batch.delete(d.ref));
@@ -289,33 +346,6 @@ export async function clearGuests(uid: string, slug?: string): Promise<void> {
 }
 
 // ── Public collection sync ────────────────────────────────────────────────────
-
-/**
- * Sync ONE guest to the public collection (phone_number stripped).
- *
- * Use this for individual guest adds/edits — it's an O(1) operation
- * vs publishGuestList which was O(N×3) for every single change.
- *
- * Pass `previous` (the guest before the edit) when editing: if its doc id
- * differs, the old doc is deleted in the same batch so no orphan is left.
- * The guest object must already carry the live RSVP
- * (the Guest List overlays it), since this overwrites the public doc.
- */
-export async function syncSingleGuestToPublic(
-  slug: string,
-  guest: Guest,
-  endDate?: string,
-  previous?: Guest
-): Promise<void> {
-  if (!slug.trim()) return;
-  const id = publicGuestId(guest);
-  const batch = writeBatch(db);
-  // Strip phone_number — it must never appear in the public collection
-  batch.set(publicGuestPath(slug, id), { ...toPublicGuest(guest), ...expiryStamp(endDate) });
-  const old = previous && publicGuestId(previous);
-  if (old && old !== id) batch.delete(publicGuestPath(slug, old));
-  await batch.commit();
-}
 
 /**
  * Add new guests (already saved privately, e.g. a CSV append) to the public
@@ -339,12 +369,15 @@ export async function addGuestsToPublic(slug: string, guests: Guest[], endDate?:
  * 3. Chunked batches: handles 500+ guests safely.
  * 4. Privacy: phone_number is stripped from every public write.
  *
- * Call on: Explicit "Publish" or CSV import. NOT on individual guest edits.
+ * Reads the server, never the browser cache: a stale list would delete live guests.
+ * Costs 2 reads per guest. Call on: a Publish whose guestsSyncMark() changed, or
+ * "Re-sync guests". NOT on individual guest edits.
+ * Returns every guest with their RSVP, so the report needs no second read.
  */
-export async function publishGuestList(uid: string, slug: string, endDate?: string): Promise<void> {
+export async function publishGuestList(uid: string, slug: string, endDate?: string): Promise<PublicGuest[]> {
   const [privateSnap, publicSnap] = await Promise.all([
-    getDocs(guestCollectionPath(uid)),
-    getDocs(publicGuestCollectionPath(slug)),
+    getDocsFromServer(guestCollectionPath(uid)),
+    getDocsFromServer(publicGuestCollectionPath(slug)),
   ]);
 
   // Guest responses from public, by guest_id — we never want to lose these,
@@ -361,6 +394,7 @@ export async function publishGuestList(uid: string, slug: string, endDate?: stri
   //   old link — whose secret no longer matches once this one is set.
   const usedSlugs = new Set(privateSnap.docs.map((d) => publicGuestId(d.data() as Guest)));
   const wanted = new Map<string, PublicGuest>();
+  const guests: PublicGuest[] = [];
   privateSnap.docs.forEach((d) => {
     const privateData = d.data() as Guest;
     let slugKey = privateData.guest_slug?.trim();
@@ -381,6 +415,7 @@ export async function publishGuestList(uid: string, slug: string, endDate?: stri
       ...publicRsvpMap.get(privateData.guest_id),
     };
     wanted.set(publicGuestId(publicData), publicData);
+    guests.push(publicData);
   });
 
   // Step 2: delete public docs that aren't wanted any more — guests removed
@@ -396,6 +431,7 @@ export async function publishGuestList(uid: string, slug: string, endDate?: stri
   });
 
   await commitInChunks(allOps);
+  return guests;
 }
 
 // ── Magic link ────────────────────────────────────────────────────────────────

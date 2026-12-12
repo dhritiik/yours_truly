@@ -45,6 +45,38 @@ const RoyalInvitesTemplate = dynamic(() => import("@/templates/RoyalInvites_v1")
   loading: () => <FullPageSpinner />,
   ssr: false,
 });
+const LotusLakeTemplate = dynamic(() => import("@/templates/LotusLake_v1"), {
+  loading: () => <FullPageSpinner />,
+  ssr: false,
+});
+const RoseCourtTemplate = dynamic(() => import("@/templates/RoseCourt_v1"), {
+  loading: () => <FullPageSpinner />,
+  ssr: false,
+});
+const ZardoziTemplate = dynamic(() => import("@/templates/Zardozi_v1"), {
+  loading: () => <FullPageSpinner />,
+  ssr: false,
+});
+const HaveliGateTemplate = dynamic(() => import("@/templates/HaveliGate_v1"), {
+  loading: () => <FullPageSpinner />,
+  ssr: false,
+});
+const MorPankhTemplate = dynamic(() => import("@/templates/MorPankh_v1"), {
+  loading: () => <FullPageSpinner />,
+  ssr: false,
+});
+const RajwadaTemplate = dynamic(() => import("@/templates/Rajwada_v1"), {
+  loading: () => <FullPageSpinner />,
+  ssr: false,
+});
+const RoyalBaraatTemplate = dynamic(() => import("@/templates/RoyalBaraat_v1"), {
+  loading: () => <FullPageSpinner />,
+  ssr: false,
+});
+const EternityTemplate = dynamic(() => import("@/templates/Eternity_v1"), {
+  loading: () => <FullPageSpinner />,
+  ssr: false,
+});
 
 
 function FullPageSpinner() {
@@ -267,6 +299,62 @@ export default function WeddingPage({ wedding, guestSlug, linkKey }: WeddingPage
       return (
         <Suspense fallback={<FullPageSpinner />}>
           <RoyalInvitesTemplate {...commonProps} />
+        </Suspense>
+      );
+
+    case "LotusLake_v1":
+      return (
+        <Suspense fallback={<FullPageSpinner />}>
+          <LotusLakeTemplate {...commonProps} />
+        </Suspense>
+      );
+
+    case "RoseCourt_v1":
+      return (
+        <Suspense fallback={<FullPageSpinner />}>
+          <RoseCourtTemplate {...commonProps} />
+        </Suspense>
+      );
+
+    case "Zardozi_v1":
+      return (
+        <Suspense fallback={<FullPageSpinner />}>
+          <ZardoziTemplate {...commonProps} />
+        </Suspense>
+      );
+
+    case "HaveliGate_v1":
+      return (
+        <Suspense fallback={<FullPageSpinner />}>
+          <HaveliGateTemplate {...commonProps} />
+        </Suspense>
+      );
+
+    case "MorPankh_v1":
+      return (
+        <Suspense fallback={<FullPageSpinner />}>
+          <MorPankhTemplate {...commonProps} />
+        </Suspense>
+      );
+
+    case "Rajwada_v1":
+      return (
+        <Suspense fallback={<FullPageSpinner />}>
+          <RajwadaTemplate {...commonProps} />
+        </Suspense>
+      );
+
+    case "RoyalBaraat_v1":
+      return (
+        <Suspense fallback={<FullPageSpinner />}>
+          <RoyalBaraatTemplate {...commonProps} />
+        </Suspense>
+      );
+
+    case "Eternity_v1":
+      return (
+        <Suspense fallback={<FullPageSpinner />}>
+          <EternityTemplate {...commonProps} />
         </Suspense>
       );
 

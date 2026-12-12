@@ -1,6 +1,14 @@
 import { initializeApp, getApps } from "firebase/app";
-import { getFirestore } from "firebase/firestore";
+import {
+  clearIndexedDbPersistence,
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  terminate,
+} from "firebase/firestore";
 import { getAuth } from "firebase/auth";
+import { BASE_PATH } from "@/lib/basePath";
 
 // ── Env var validation ────────────────────────────────────────────────────────
 // Hardcoded fallback keys have been removed. All config MUST come from .env.local.
@@ -33,9 +41,31 @@ const firebaseConfig = {
 };
 
 // Prevent duplicate initialization in Next.js hot refresh
-const app = !getApps().length ? initializeApp(firebaseConfig) : getApps()[0];
+const firstInit = !getApps().length;
+const app = firstInit ? initializeApp(firebaseConfig) : getApps()[0];
 
-export const db = getFirestore(app);
+// Dashboard only: keep Firestore data in the browser (IndexedDB), so reopening a
+// page within 30 minutes reads only the docs that changed. Never on invite pages:
+// guests' devices must not store it. /sign-in counts too, because it moves on to
+// the dashboard without reloading this module. Cleared by clearDashboardCache().
+const isDashboard =
+  typeof window !== "undefined" &&
+  ["/dashboard", "/sign-in"].some((p) => window.location.pathname.startsWith(BASE_PATH + p));
+
+export const db =
+  firstInit && isDashboard
+    ? initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) })
+    : getFirestore(app);
+
+/**
+ * Remove the dashboard's stored data (guest names, phone numbers) from this
+ * browser. `db` is unusable afterwards: load a new page right after calling it.
+ */
+export async function clearDashboardCache(): Promise<void> {
+  await terminate(db);
+  // Fails while another dashboard tab is open. That tab signs out too and clears it.
+  await clearIndexedDbPersistence(db).catch((e) => console.warn("Dashboard cache not cleared yet:", e));
+}
 // getAuth() throws synchronously if apiKey is missing/invalid (e.g. during a
 // build/prerender pass where env vars aren't configured for the environment).
 // Guard it so an unrelated route's "collect page data" step can't crash the

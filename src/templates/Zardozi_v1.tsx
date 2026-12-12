@@ -1,0 +1,226 @@
+"use client";
+
+/**
+ * TEMPLATE: Zardozi_v1 ("Zardozi")
+ * Everything is embroidered: a gold cord unlaces and velvet panels part onto a stitched
+ * garden, each event is sewn into its own hoop as it scrolls in, the day is ringed on a
+ * stitched calendar, and the invite ends in the same garden by lantern light.
+ * Same WeddingData/Guest contract as the other templates.
+ */
+
+import { useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Crimson_Pro, Elsie_Swash_Caps } from "next/font/google";
+import type { Guest, WeddingData, WeddingEvent } from "@/lib/types";
+import RsvpSection from "@/components/RsvpSection";
+import StorySection from "@/components/StorySection";
+import DressCodeBlock from "@/components/DressCodeBlock";
+import FilmIntro, { MusicButton } from "@/components/FilmIntro";
+import { RenderCustomText } from "@/components/RenderCustomText";
+import { AmbientBackground } from "@/components/TemplateAmbientBackground";
+import { useCountdown } from "@/hooks/use-countdown";
+import { withBasePath } from "@/lib/basePath";
+import { cldImagePreset, cldVideo } from "@/lib/cloudinary";
+import { getAmbient, getEventDate, getEventEmblem, getGuestEventSeats, getMainEvent, getVisibleEvents, groupEvents } from "@/lib/templateEvents";
+import s from "./Zardozi_v1.module.css";
+
+const display = Elsie_Swash_Caps({ weight: "400", subsets: ["latin"], variable: "--tpl-display", display: "swap" });
+const body = Crimson_Pro({ style: ["normal", "italic"], subsets: ["latin"], variable: "--font-body", display: "swap" });
+
+const art = (name: string) => withBasePath(`/zardozi-${name}.webp`);
+const DEFAULT_HERO = "/zardozi-hero-m.webp";
+
+interface TemplateProps {
+  wedding: WeddingData;
+  guest?: Guest | null;
+  skipEnvelope?: boolean;
+}
+
+function HoopEvent({ event, seats, flip }: { event: WeddingEvent; seats?: number; flip: boolean }) {
+  const [sewn, setSewn] = useState(false);
+  const [venue, ...address] = (event.location_details ?? "").split(",");
+  return (
+    <motion.article className={`${s.event} ${sewn ? s.sewn : ""} ${flip ? s.flip : ""}`} onViewportEnter={() => setSewn(true)} viewport={{ once: true, amount: 0.25 }}>
+      <div className={s.hoop}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={event.image_url ? cldImagePreset(event.image_url, "card") : art(getEventEmblem(event, "rose"))}
+          alt="" loading="lazy" decoding="async" className={s.cloth}
+        />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={art("hoop")} alt="" loading="lazy" className={s.ring} />
+      </div>
+      <div className={s.details}>
+        <h3 className={`${s.display} ${s.eventName}`}>{event.event_name}</h3>
+        <p className={s.when}>{event.date_display}{event.date_display && event.time_display && ", "}<span className="whitespace-nowrap">{event.time_display}</span></p>
+        {event.description && <p className="whitespace-pre-line">{event.description}</p>}
+        {event.location_details && (
+          <p className={s.venue}><strong>{venue}</strong>{address.join(",").trim()}</p>
+        )}
+        {event.parking_note && <p className="italic">{event.parking_note}</p>}
+        <DressCodeBlock dressCode={event.dress_code} variant="zardozi" />
+        {typeof seats === "number" && <p className={s.seats}>{seats} {seats === 1 ? "seat" : "seats"} reserved for you</p>}
+        {event.maps_url && <a className={s.button} href={event.maps_url} target="_blank" rel="noopener noreferrer">Open in Maps</a>}
+      </div>
+    </motion.article>
+  );
+}
+
+/** The main event's month, with that day ringed and the guest's other events marked. */
+function SaveTheDate({ main, events, createdAt }: { main: WeddingEvent; events: WeddingEvent[]; createdAt: string }) {
+  const [sewn, setSewn] = useState(false);
+  const date = useMemo(() => getEventDate(main, createdAt), [main, createdAt]);
+  const left = useCountdown(date);
+  if (!date) return null;
+  const [year, month] = [date.getFullYear(), date.getMonth()];
+  const others = new Set(events.map((e) => getEventDate(e, createdAt)).filter((d) => d?.getMonth() === month && d.getFullYear() === year).map((d) => d!.getDate()));
+  const blanks = new Date(year, month, 1).getDay();
+  const days = new Date(year, month + 1, 0).getDate();
+  return (
+    <section className={s.saveDate}>
+      <motion.div className={`${s.patch} ${sewn ? s.sewn : ""}`} onViewportEnter={() => setSewn(true)} viewport={{ once: true, amount: 0.4 }}>
+        <h2 className={`${s.display} ${s.heading}`}>{date.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</h2>
+        <p className="sr-only">{main.event_name}: {main.date_display}</p>
+        <div className={s.month} aria-hidden>
+          {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => <b key={i}>{d}</b>)}
+          {Array.from({ length: blanks }, (_, i) => <span key={`b${i}`} />)}
+          {Array.from({ length: days }, (_, i) => i + 1).map((d) => (
+            <span key={d} className={d === date.getDate() ? s.theDay : others.has(d) ? s.otherDay : undefined}>
+              {d}
+              {d === date.getDate() && <svg viewBox="0 0 60 60" fill="none"><path d="M31 5C14 4 5 15 5 30s11 26 26 25 25-12 24-27S44 6 27 8" stroke="currentColor" strokeWidth="3" strokeDasharray="6 3.4" strokeLinecap="round" /></svg>}
+            </span>
+          ))}
+        </div>
+        {left && (
+          <>
+            <p className={s.until}>Until {main.event_name}</p>
+            <div className={s.count} role="timer">
+              {Object.entries(left).map(([unit, n]) => <div key={unit}><b>{n}</b>{n === 1 ? unit.slice(0, -1) : unit}</div>)}
+            </div>
+          </>
+        )}
+      </motion.div>
+    </section>
+  );
+}
+
+export default function ZardoziTemplate({ wedding, guest, skipEnvelope = false }: TemplateProps) {
+  const [showIntro, setShowIntro] = useState(!skipEnvelope);
+  const [isMuted, setIsMuted] = useState(false);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const ambient = useMemo(() => getAmbient(wedding), [wedding]);
+  const events = useMemo(() => getVisibleEvents(wedding.events, guest), [wedding.events, guest]);
+  const main = getMainEvent(events);
+
+  const { bride, groom, bride_parents, groom_parents, blessing_families, signoff_names } = wedding.couple;
+  const logo = cldImagePreset(wedding.assets.logo_image, "logo") || art("crest");
+  const photo = wedding.assets.hero_image && !wedding.assets.hero_image.endsWith(DEFAULT_HERO) ? cldImagePreset(wedding.assets.hero_image, "hero") : "";
+  const vars = {
+    "--hero-m": `url(${photo || art("hero-m")})`, "--hero-d": `url(${photo || art("hero-d")})`,
+    "--night-m": `url(${art("night-m")})`, "--night-d": `url(${art("night-d")})`,
+    "--linen": `url(${art("linen")})`, "--silk": `url(${art("silk")})`, "--silk-green": `url(${art("silk-green")})`, "--border": `url(${art("border")})`,
+    "--len": Math.max(bride.length, groom.length, 5), "--both": bride.length + groom.length + 2, // long names set smaller
+  } as React.CSSProperties;
+  const rise = (delay: number) => ({ initial: { opacity: 0, y: 14 }, animate: showIntro ? {} : { opacity: 1, y: 0 }, transition: { duration: 1.1, delay } });
+
+  return (
+    <div className={`${display.variable} ${body.variable}`} style={vars}>
+      {wedding.assets.audio_url && <audio ref={audioRef} src={cldVideo(wedding.assets.audio_url)} loop muted={isMuted} />}
+      <AnimatePresence>
+        {showIntro && (
+          <FilmIntro key="intro" name="zardozi-intro" label={`Open the invitation from ${bride} and ${groom}`} audioRef={audioRef}
+            introVideo={wedding.assets.intro_video} introBg={wedding.assets.intro_bg} onOpen={() => setShowIntro(false)}>
+            <span className={s.prompt}>
+              <span className={s.label}>
+                <span>{guest?.name ? `For ${guest.name}, from` : "An invitation from"}</span>
+                <span className={s.labelNames}>{bride} &amp; {groom}</span>
+              </span>
+              <span className={s.tap}>Tap to unlace</span>
+            </span>
+          </FilmIntro>
+        )}
+      </AnimatePresence>
+
+      <div className={s.root} inert={showIntro}>
+        {!showIntro && wedding.assets.audio_url && <MusicButton isMuted={isMuted} onToggle={() => setIsMuted(!isMuted)} className={s.fab} />}
+        <div className={s.scroller}>
+          <section className={`${s.hero} ${photo ? s.photo : ""}`}>
+            <div className={s.heroArt} aria-hidden />
+            <div className={s.heroText}>
+              <motion.div {...rise(0.3)}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={logo} alt="" className={s.crest} />
+                <p>Together with their families</p>
+              </motion.div>
+              <motion.h1 className={`${s.display} ${s.heroNames}`} {...rise(0.7)}>
+                <span>{bride}</span> <span><em>&amp;</em> {groom}</span>
+              </motion.h1>
+              {main?.date_display && <motion.p {...rise(1.1)}>{main.date_display}</motion.p>}
+            </div>
+            <motion.div className={s.heroFoot} {...rise(1.5)}>
+              {guest?.name && <p className={s.heroGuest}>An invitation for <strong>{guest.name}</strong></p>}
+              <a href="#invitation" className={s.scrollCue} aria-label="Read the invitation">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 9l7 7 7-7" /></svg>
+              </a>
+            </motion.div>
+          </section>
+
+          <section id="invitation" className={s.invite}>
+            <div className={s.edging} aria-hidden />
+            <div className={s.column}>
+              {wedding.religious_header && (
+                <p className={`font-bold leading-relaxed mb-6 whitespace-pre-line ${wedding.religious_header_style?.color || "text-[#9e2b3a]"} ${wedding.religious_header_style?.fontSize || "text-2xl"}`}>{wedding.religious_header}</p>
+              )}
+              <RenderCustomText data={wedding.theme_texts?.blessing_intro} defaultColor="" defaultText="With the divine grace & blessings of," />
+              {!!blessing_families?.length && <p className={s.families}>{blessing_families.map((f, i) => <span key={i} className="block">{f}</span>)}</p>}
+              <RenderCustomText data={wedding.theme_texts?.main_invite} defaultColor="" defaultText="we warmly seek your gracious presence and blessings as we celebrate the union of two hearts and families." />
+              <p className={s.guestLine}>We cordially invite <strong>{guest?.name || "You"}</strong> to grace the {wedding.occasion_label || "wedding ceremony"} of</p>
+              <div className={s.couple}>
+                <h2 className={`${s.display} ${s.names}`}>{bride}</h2>
+                {bride_parents && <small>Daughter of {bride_parents}</small>}
+                <i className={s.display}>&amp;</i>
+                <h2 className={`${s.display} ${s.names}`}>{groom}</h2>
+                {groom_parents && <small>Son of {groom_parents}</small>}
+              </div>
+              {guest?.custom_note?.trim() && <p className={s.note}>{guest.custom_note.trim()}</p>}
+              <RenderCustomText data={wedding.theme_texts?.closing_message} defaultColor="" defaultText="As they embark on their journey of love and togetherness, your presence will make their special day even more memorable." />
+              {!!signoff_names?.length && (
+                <p className={s.signoff}>With best compliments {signoff_names.map((n, i) => <strong key={i}>{n}</strong>)}</p>
+              )}
+            </div>
+          </section>
+
+          <div className={s.story}><StorySection wedding={wedding} variant="zardozi" /></div>
+
+          <section id="events" className={s.events}>
+            <AmbientBackground transparent currentTheme={ambient.theme} customParticleUrl={cldImagePreset(ambient.particleUrl, "particle") || undefined} />
+            <div className={s.edging} aria-hidden />
+            <div className={s.eventsInner}>
+              <h2 className={`${s.display} ${s.heading}`}>The celebrations</h2>
+              {events.length === 0 && <p className="mt-8 text-center">Event details will be shared soon.</p>}
+              {groupEvents(events).map((group) => (
+                <div key={group.events[0].event_id}>
+                  {group.title && group.title.toLowerCase() !== group.events[0].event_name.trim().toLowerCase() && <h3 className={`${s.display} ${s.groupTitle}`}>{group.title}</h3>}
+                  {group.events.map((event) => (
+                    <HoopEvent key={event.event_id} event={event} flip={events.indexOf(event) % 2 === 1} seats={wedding.show_seat_counts !== false ? getGuestEventSeats(event, guest) : undefined} />
+                  ))}
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {main && <SaveTheDate main={main} events={events} createdAt={wedding.created_at} />}
+          <RsvpSection wedding={wedding} guest={guest} variant="zardozi" />
+
+          <footer className={s.farewell}>
+            <div className={s.night} aria-hidden />
+            <div className={s.farewellText}>
+              <p>Your blessings are the only gift we desire</p>
+              <h2 className={`${s.display} ${s.farewellNames}`}>{bride} &amp; {groom}</h2>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </div>
+  );
+}

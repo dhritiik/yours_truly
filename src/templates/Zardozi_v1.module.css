@@ -1,0 +1,130 @@
+/* Zardozi. Breakpoints are container queries, not media queries: the dashboard's
+   phone preview renders the template in a 515px box on a laptop-wide screen. */
+
+/* How much of a motif has been stitched; the conic masks below follow it. */
+@property --zd-sewn { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+
+.root {
+  --zd-ink: #3a1a22; --zd-madder: #9e2b3a; --zd-wine: #54182b; --zd-linen: #fdf0dc; --zd-gold: #c8993a; --zd-thread: #f0cf86;
+  position: fixed; inset: 0; container-type: size; background: var(--zd-linen); color: var(--zd-ink);
+  font-family: var(--font-body), serif; font-size: 1.2rem; line-height: 1.45;
+}
+.root :global(.font-body) { font-family: var(--font-body), serif; }
+.scroller { position: absolute; inset: 0; overflow: hidden auto; scroll-behavior: smooth; }
+.display { font-family: var(--tpl-display), serif; font-weight: 400; line-height: 1.12; }
+.names { font-size: clamp(1.5rem, min(16cqw, calc(140cqw / var(--len))), 6rem); overflow-wrap: anywhere; }
+.heading { font-size: clamp(2.1rem, 8cqw, 3.4rem); text-align: center; text-wrap: balance; }
+.story :global(.font-display) { font-family: var(--tpl-display), serif; } /* photo captions in the shared story section */
+.root :focus-visible { outline: 3px solid var(--zd-gold); outline-offset: 3px; }
+
+.fab {
+  position: absolute; right: 16px; bottom: 16px; z-index: 30; display: grid; place-items: center; width: 48px; height: 48px;
+  border-radius: 50%; background: var(--zd-linen); color: var(--zd-madder); outline: 1.5px dashed var(--zd-madder); outline-offset: -5px; box-shadow: 0 6px 18px #3a1a2250;
+}
+
+/* ── Intro: a linen label sewn onto the velvet ── */
+.prompt { display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: 100%; padding: 9vh 20px 7vh; text-align: center; color: #3a1a22; font-family: var(--font-body), serif; font-size: 1.25rem; }
+.label { display: block; max-width: min(88vw, 480px); padding: 16px 28px 18px; background: #fdf0dc; border-radius: 4px; outline: 2px dashed #9e2b3a; outline-offset: -8px; box-shadow: 0 1px 0 #fff8, 0 10px 26px #20060e99; overflow-wrap: anywhere; }
+.label > span { display: block; text-wrap: balance; }
+.labelNames { font-family: var(--tpl-display), serif; font-size: clamp(1.6rem, min(8.5vw, calc(82vw / var(--both) * 1.7)), 2.8rem); line-height: 1.15; color: #9e2b3a; }
+.tap { padding: 10px 28px; border-radius: 999px; background: #f0cf86; color: #3a1a22; font-weight: 600; animation: glow 2.4s ease-out infinite; }
+@keyframes glow { 0% { box-shadow: 0 0 0 0 #f0cf86b0; } 100% { box-shadow: 0 0 0 22px #f0cf8600; } }
+
+/* ── Hero ── */
+.hero { position: relative; min-height: 100cqh; display: flex; flex-direction: column; align-items: center; justify-content: space-between; overflow: hidden; text-align: center; padding: clamp(24px, 6cqh, 64px) 20px 20px; }
+.heroArt { position: absolute; inset: 0; background: var(--hero-m) center / cover; }
+.photo .heroArt::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#fdf0dcf2, #fdf0dcdb 36%, #fdf0dc00 62%); }
+.heroText { position: relative; max-width: 94cqw; }
+.crest { width: clamp(76px, 14cqh, 150px); height: clamp(76px, 14cqh, 150px); object-fit: contain; margin: 0 auto 6px; }
+.heroText p { text-wrap: balance; font-size: clamp(1.1rem, 2.5cqh, 1.45rem); }
+.heroNames { color: var(--zd-madder); font-size: clamp(1.6rem, min(15cqw, 8.5cqh, calc(135cqw / var(--len))), 6rem); margin: .06em 0 .12em; }
+.heroNames span { display: block; }
+.heroNames em { font-style: normal; color: #a87a22; }
+.heroGuest { background: var(--zd-linen); border-radius: 4px; outline: 1.5px dashed var(--zd-madder); outline-offset: -6px; padding: 13px 30px 14px; max-width: 86cqw; box-shadow: 0 8px 24px #1d3a2a59; line-height: 1.2; overflow-wrap: anywhere; }
+.heroGuest strong { display: block; font-family: var(--tpl-display), serif; font-weight: 400; font-size: 1.4rem; color: var(--zd-madder); }
+.heroFoot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.scrollCue { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #fdf0dce6; color: var(--zd-madder); animation: nudge 2s ease-in-out infinite; }
+@keyframes nudge { 50% { transform: translateY(7px); } }
+
+/* ── Invitation ── */
+.edging { position: absolute; inset: 0 0 auto; height: clamp(92px, 15cqw, 150px); background: var(--border) top center / auto 100% repeat-x; }
+.invite { position: relative; padding: clamp(130px, 21cqw, 210px) 18px clamp(64px, 10cqw, 110px); text-align: center; background: var(--zd-linen) var(--linen) center / 460px; }
+.column { max-width: 700px; margin: 0 auto; padding: clamp(28px, 6cqw, 56px) clamp(16px, 5cqw, 52px); border: 2px dashed #c8993a; border-radius: 10px; background: var(--zd-linen); box-shadow: 0 10px 40px #9e2b3a1f; }
+.families { font-size: 1.5rem; font-weight: 600; font-style: italic; margin: 6px 0 22px; }
+.guestLine { margin: 22px 0 10px; }
+.guestLine strong { display: block; font-family: var(--tpl-display), serif; font-weight: 400; font-size: clamp(1.6rem, 7cqw, 2.3rem); color: var(--zd-madder); line-height: 1.25; overflow-wrap: anywhere; }
+.couple { margin: 18px 0 26px; color: var(--zd-madder); }
+.couple small { display: block; font-size: 1.15rem; font-style: italic; color: var(--zd-ink); margin-top: 4px; }
+.couple i { display: block; font-style: normal; font-size: 2.2rem; color: #a87a22; margin: 6px 0; }
+.note { margin: 14px auto 26px; max-width: 460px; padding: 18px 24px; background: #f3d5cc; outline: 1.5px dashed var(--zd-madder); outline-offset: -6px; border-radius: 4px; font-style: italic; overflow-wrap: anywhere; }
+.signoff { margin-top: 30px; }
+.signoff strong { display: block; font-size: 1.35rem; font-weight: 600; color: var(--zd-madder); }
+
+/* ── Events: one hoop each, sewn as it scrolls in ── */
+.events { position: relative; background: var(--zd-wine) var(--silk) center / 300px; color: #fbf1df; padding: clamp(140px, 22cqw, 230px) 22px clamp(70px, 11cqw, 120px); overflow: hidden; }
+.eventsInner { position: relative; z-index: 1; max-width: 980px; margin: 0 auto; }
+.groupTitle { font-size: clamp(1.6rem, 6cqw, 2.2rem); color: var(--zd-thread); text-align: center; margin-top: 64px; }
+.event { display: grid; gap: 20px; justify-items: center; text-align: center; margin-top: 56px; }
+.groupTitle + .event { margin-top: 32px; }
+.hoop { position: relative; width: min(80cqw, 330px); aspect-ratio: 1; }
+.ring { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 12px 18px #1c050d99); }
+.cloth { position: absolute; left: 9%; top: 10.8%; width: 82%; height: 82%; border-radius: 50%; object-fit: cover; background: var(--zd-linen); mask-image: conic-gradient(#000 var(--zd-sewn), #0000 calc(var(--zd-sewn) + 14deg)); }
+.sewn { --zd-sewn: 360deg; transition: --zd-sewn 2.2s .2s cubic-bezier(.45, .1, .3, 1); }
+.details { width: 100%; max-width: 480px; overflow-wrap: anywhere; background: var(--zd-wine); box-shadow: 0 0 14px 14px var(--zd-wine); } /* keeps the woven flowers off the text */
+.eventName { font-size: clamp(1.9rem, 8cqw, 2.8rem); }
+.when { font-size: 1.3rem; font-weight: 600; color: var(--zd-thread); margin: 6px 0 12px; }
+.venue { margin-top: 16px; }
+.venue strong { display: block; font-size: 1.3rem; font-weight: 600; }
+.seats { margin-top: 14px; color: var(--zd-thread); font-weight: 600; }
+.button { display: inline-block; margin-top: 18px; padding: 10px 28px; border-radius: 999px; font-weight: 600; font-size: 1.15rem; background: var(--zd-thread); color: var(--zd-ink); transition: background .2s; }
+.button:hover { background: #ffe3a6; }
+
+/* ── Stitched calendar ── */
+.saveDate { padding: clamp(60px, 10cqw, 110px) 16px; background: #1d5a49 var(--silk-green) center / 300px; }
+.patch { max-width: 560px; margin: 0 auto; padding: clamp(28px, 6cqw, 44px) clamp(14px, 5cqw, 44px); text-align: center; background: var(--zd-linen); outline: 2px dashed var(--zd-madder); outline-offset: -10px; border-radius: 6px; box-shadow: 0 16px 40px #54182b33; }
+.patch .heading { color: var(--zd-madder); }
+.month { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 4px; margin-top: 18px; font-size: clamp(1.05rem, 4.4cqw, 1.35rem); font-variant-numeric: lining-nums tabular-nums; }
+.month b { font-weight: 600; color: #8a6420; }
+.month > * { position: relative; display: grid; place-items: center; aspect-ratio: 1; }
+.otherDay::after { content: ""; position: absolute; bottom: 12%; width: 46%; border-bottom: 3px dotted var(--zd-madder); }
+.theDay { font-weight: 700; color: var(--zd-madder); }
+.theDay svg { position: absolute; inset: -4%; width: 108%; mask-image: conic-gradient(#000 var(--zd-sewn), #0000 calc(var(--zd-sewn) + 4deg)); }
+.until { margin-top: 18px; font-style: italic; }
+.count { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 8px; }
+.count b { display: block; font-family: var(--tpl-display), serif; font-weight: 400; font-size: clamp(2rem, 10cqw, 3.2rem); line-height: 1.1; color: var(--zd-madder); font-variant-numeric: lining-nums tabular-nums; }
+.count > div + div { border-left: 2px dashed #c8993a99; }
+
+/* ── Farewell ── The sky colour runs on above the painting, so it fits any length of text. */
+.farewell { position: relative; overflow: hidden; background: #2d2148; color: #fbf1df; text-align: center; padding: clamp(64px, 10cqw, 110px) 22px 156cqw; }
+.night { position: absolute; left: 0; right: 0; bottom: 0; aspect-ratio: 9 / 16; background: var(--night-m) bottom / cover; mask-image: linear-gradient(#0000, #000 9%); }
+.farewellText { position: relative; }
+.farewellNames { color: var(--zd-thread); margin-top: 8px; font-size: clamp(2rem, min(11cqw, calc(140cqw / var(--both))), 4.2rem); }
+
+@container (min-aspect-ratio: 1/1) {
+  .heroArt { background-image: var(--hero-d); }
+  .hero { padding-top: 3cqh; } /* the swing starts 38% down, so the text above it is kept short */
+  .hero .crest { height: 10cqh; }
+  .night { aspect-ratio: 16 / 9; background-image: var(--night-d); }
+  .farewell { padding-bottom: 50cqw; }
+}
+@container (min-aspect-ratio: 1/1) and (max-height: 500px) { /* phone held sideways */
+  .heroArt { background-position: 50% 0; }
+  .hero .crest { display: none; }
+}
+@container (min-width: 560px) {
+  .heroNames { font-size: clamp(2rem, min(8.5cqw, 9.5cqh, calc(140cqw / var(--both))), 6rem); }
+  .heroNames span { display: inline; }
+}
+@container (min-width: 760px) {
+  .event { grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; margin-top: 80px; text-align: left; }
+  .flip .hoop { order: 2; }
+  .flip .details { justify-self: end; }
+  .hoop { width: 420px; max-width: 100%; }
+  .details > div, .details > div > div { align-items: flex-start; text-align: left; } /* dress code, centred by its shared component */
+  .details > div > div > div { padding-left: 0; rotate: 1deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scrollCue, .tap { animation: none; }
+  .root { --zd-sewn: 360deg; }
+  .sewn { transition: none; }
+}
