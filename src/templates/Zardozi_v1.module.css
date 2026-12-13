@@ -1,5 +1,4 @@
-/* Zardozi. Breakpoints are container queries, not media queries: the dashboard's
-   phone preview renders the template in a 515px box on a laptop-wide screen. */
+/* Zardozi. Breakpoints are container queries, not media queries. */
 
 /* How much of a motif has been stitched; the conic masks below follow it. */
 @property --zd-sewn { syntax: "<angle>"; inherits: true; initial-value: 0deg; }

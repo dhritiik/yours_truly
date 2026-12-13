@@ -151,7 +151,7 @@ yours_truly/
     │       ├── customers/page.tsx           Admin: add/select/delete couples
     │       └── leads/page.tsx               Admin: scrapbook leads
     ├── components/
-    │   ├── dashboard/  DashboardShell, InvitationEditor, editorSections, PhonePreview,
+    │   ├── dashboard/  DashboardShell, InvitationEditor, editorSections, PhonePreview, AdjustOverlay,
     │   │               TemplatePicker, ImageUploader, SheetImportPanel
     │   ├── Envelope, RsvpSection, StorySection, DressCodeBlock, RenderCustomText,
     │   │   ReportView, TemplateAmbientBackground (shared by all templates)
@@ -161,7 +161,7 @@ yours_truly/
     ├── contexts/   AuthContext, CustomerContext, WeddingContext, RegionContext (unused)
     ├── hooks/      useInvitationStore (draft load/save/publish), use-toast, use-mobile,
     │               use-countdown
-    ├── lib/        types, firebase, firebaseAdmin, basePath, cloudinary, defaultAssets,
+    ├── lib/        types, layoutAdjust, firebase, firebaseAdmin, basePath, cloudinary, defaultAssets,
     │               defaults, expiry, customerService, guestService, guestCache,
     │               reportService, userService, getWeddingData, csvImporter,
     │               invitationSheet, xlsxToCsv, utils, templateEvents
@@ -191,9 +191,10 @@ All paths below are shown **without** the `/i` prefix. Add it in production.
 | `/{slug}/{guest-slug}` | ISR + client | guest | Legacy personal link. Only opens for guests with **no** `link_key` |
 | `/{slug}/{secret}/{guest-slug}` | ISR + client | guest | **Current** personal link. `secret` must equal the guest doc's `link_key` |
 | `/{slug}?t={token}&gid={guest_id}` | ISR + client | guest | Oldest link format (token check) |
+| `/preview-frame` | Client | dashboard | The screen inside the editor's preview iframe. Gets the draft by `postMessage`, reads nothing from Firestore. Only a spinner when opened directly |
 | `/report/{token}` | Server (dynamic) | couple | Read-only report, `noindex` |
 
-`report` is a **reserved slug**. Publishing refuses it.
+`report` and `preview-frame` are **reserved slugs**. Publishing refuses them.
 
 Demo slugs served from hardcoded mock data in `getWeddingData`: `saloni-jay-demo`, `priya-rahul-demo`, `ayesha-vikram-demo`, `lotus-lake-demo`, `rose-court-demo`, `zardozi-demo`, `haveli-gate-demo`, `mor-pankh-demo`, `rajwada-demo`, `royal-baraat-demo`, `eternity-demo`.
 
@@ -235,6 +236,7 @@ leads/{randomId}                              Lead: prospect from the landing sc
 | `occasion_label` | e.g. "wedding ceremony", "50th Anniversary Celebration" |
 | `theme_texts` | `{ blessing_intro, main_invite, closing_message }`, each a `CustomTextSection {text,fontFamily,fontSize,color,isItalic,isCustomized?}` |
 | `story_enabled`, `story_heading`, `story_cards[] {id,date,title?,image_url,description}` | "Our Story" section |
+| `layout` | `{template_id: {phone\|tablet\|desktop: {key: {x, y, s}}}}`: moves and resizes made in the preview. `x`, `y` in % of a phone's width, `s` = size (1 = as designed). Tablet inherits phone and desktop inherits tablet until adjusted |
 | `rsvp_enabled` | Show the RSVP block (default off) |
 | `show_seat_counts` | Show "N seats reserved" (default on) |
 | `end_date` | "DD/MM/YYYY". Links expire at 23:59:59.999 that day in the publisher's local time |
@@ -449,7 +451,10 @@ Sections, each its own URL `?section=`:
 
 - Events appear as sub-links in the sidebar (`&event=`).
 - Header shows Saving… / Saved, **Share Draft**, and **Publish**.
-- **Phone preview** on the right (desktop) renders the real template with `skipEnvelope`.
+- **Preview** on the right (desktop only) renders the real template with `skipEnvelope`, on a phone, tablet or desktop screen. **Move & resize** edits it directly (`layoutAdjust.ts`):
+  - To make something adjustable, add `data-adj="{key}"` to it (lowercase letters and `-`). Keys ending in `-art` are for pictures sized in % of their card. Renaming a key drops the adjustments saved under it.
+  - Screens from 768 px use the tablet layout, from 1024 px the desktop one.
+  - Clicking the selected element again picks the one underneath.
 - **ImageUploader:** drag-drop or click → Cloudinary unsigned upload (≤ 10 MB), with a manual URL fallback.
 
 ### Templates
@@ -502,7 +507,7 @@ Covered in §9.3, §9.5 and `../INVITE_EXPIRY_AND_REPORTS.md`. Past the end date
 |---|---|---|
 | ISR `revalidate = 300` | all `[slug]` routes | Pages rebuild at most every 5 min |
 | `unstable_cache` (300 s, tag `wedding-data`) | `getWeddingData` | One Firestore read per slug per 5 min, shared by page + metadata + all guest routes |
-| Dynamic template imports (`ssr:false`) | WeddingPage, PhonePreview | Only the chosen template's JS loads |
+| Dynamic template imports (`ssr:false`) | WeddingPage, preview-frame | Only the chosen template's JS loads |
 | Guest localStorage cache (60 days, keyed by `link_key`) | `guestCache.ts` | Repeat visits make zero guest reads |
 | Debounced draft save (4 s) + dirty flag | `useInvitationStore` | One write per pause, none if unchanged |
 | Profile upsert throttle (24 h) | `userService` | |
@@ -529,6 +534,7 @@ Covered in §9.3, §9.5 and `../INVITE_EXPIRY_AND_REPORTS.md`. Past the end date
 | `scripts/check-guest-export.mjs` | `node scripts/check-guest-export.mjs` | Export columns: imported order kept, live name/seats, manual guests, re-import doesn't duplicate links |
 | `scripts/check-dashboard-reads.mjs` | `node scripts/check-dashboard-reads.mjs` | Runs the real publish, guest-edit and report code on an in-memory Firestore (`fixtures/fake-firestore.mjs`) that counts reads: when Publish may skip the guest sync, RSVPs kept, interrupted syncs repeated, phone numbers never public |
 | `scripts/check-template-events.mjs` | `node scripts/check-template-events.mjs` | Painted templates: which events a guest sees, grouping, countdown date parsing, event emblems |
+| `scripts/check-layout-adjust.mjs` | `node scripts/check-layout-adjust.mjs` | Move & resize: device inheritance, reset, per-template layouts, the generated CSS, bad values kept out of it |
 | `scripts/make-test-guests.mjs` | `node scripts/make-test-guests.mjs` | Writes `scripts/fixtures/test-350-guests.xlsx` and prints the expected totals |
 | `scripts/open-invite-tabs.mjs` | `node scripts/open-invite-tabs.mjs <links.xlsx> [--batch 35] [--limit N] [--base URL]` | Load test (Mac, needs Chrome): opens every link from an Export-links file in real tabs, 35 per incognito window; windows stay open. Prints how many guests each window read from Firestore |
 | `scripts/convert-public-images-to-webp.mjs` | `node scripts/convert-public-images-to-webp.mjs [--dry-run]` | One-time: converts `public/` jpg/png to WebP and deletes the originals |
@@ -542,6 +548,15 @@ There is no unit-test framework. The rules have no automated tests.
 Newest first. Dates are commit dates (IST).
 
 ### [Unreleased]: working tree, not yet committed
+**Move & resize anything in the preview**
+
+- **What changed:** the dashboard preview has Phone / Tablet / Desktop buttons and a **Move & resize** mode: drag an element to move it, drag its corner or pinch on a trackpad to resize, or use the size slider and the Right / Down boxes. Saved in `WeddingData.layout`, live after Publish. All 12 templates.
+- The preview is now an iframe (`/preview-frame`) with a real 390, 820 or 1280 px screen. Before, the first four templates showed their desktop sizes inside the phone frame, because their breakpoints followed the laptop's window.
+- The preview shows a sample guest ("Guest Name", 2 seats per event), so lines only a personal link shows can be placed. RSVP clicks are blocked there.
+- **Cost:** no extra documents or reads. `layout` is part of the draft, the live doc and the archive, and uses the same 4 s debounced save.
+- **Files:** new `src/lib/layoutAdjust.ts`, `src/app/preview-frame/page.tsx`, `src/components/dashboard/AdjustOverlay.tsx`, `scripts/check-layout-adjust.mjs`. Changed `PhonePreview.tsx`, `InvitationEditor.tsx`, `WeddingPage.tsx`, `useInvitationStore.ts`, `types.ts`, `globals.css`, and `data-adj` attributes in every template and in `StorySection`, `RsvpSection`, `DressCodeBlock`, `RenderCustomText`.
+- **Rules changed?** No. **Env vars added?** None. **Data migration / republish needed?** No. Invites without `layout` look the same.
+
 **Fewer Firestore reads from the dashboard**
 
 For 350 guests, counted from the code:
@@ -750,6 +765,9 @@ Found while writing this doc. Each needs a decision or a fix.
 10. **Rules have no emulator tests.**
 11. **Large media files in the repo root** (`*.MOV`, `*.mp4`, about 36 MB) are not git-ignored.
 12. **Most Google Fonts never load.** The build keeps only one of the three font `@import`s at the top of `globals.css`, so Cinzel, Cormorant Garamond, Playfair and Montserrat fall back to Times in the first four templates. Merging the three URLs into one should fix it, but live invites will look different. The four painted templates load their own fonts and are not affected.
+
+13. **Clearing an optional media field stops all saving.** Emptying the intro video URL, intro background or global particle image stores `undefined`, which Firestore rejects. Every later save of that draft fails until the page is reloaded, while the header still says "Saved". Fix: `ignoreUndefinedProperties: true` in `firebase.ts`.
+14. **Move & resize limits:** Firefox ignores the size (not the position) of text sized in `cqw`, e.g. the names in the painted templates. The tap-to-open intro screen and background photos can't be adjusted.
 
 ---
 

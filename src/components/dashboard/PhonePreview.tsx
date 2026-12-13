@@ -1,140 +1,165 @@
 "use client";
 
-import { Suspense } from "react";
-import dynamic from "next/dynamic";
-import { WeddingData } from "@/lib/types";
-import { motion } from "framer-motion";
-import { ExternalLink } from "lucide-react";
-
-// Lazy-load templates to avoid server-side issues
-const SaloniJayTemplate = dynamic(() => import("@/templates/SaloniJay_v1"), { ssr: false });
-const WeddingElegantTemplate = dynamic(() => import("@/templates/WeddingElegant_v2"), { ssr: false });
-const AnniversaryTemplate = dynamic(() => import("@/templates/Anniversary_v3"), { ssr: false });
-const RoyalInvitesTemplate = dynamic(() => import("@/templates/RoyalInvites_v1"), { ssr: false });
-const LotusLakeTemplate = dynamic(() => import("@/templates/LotusLake_v1"), { ssr: false });
-const RoseCourtTemplate = dynamic(() => import("@/templates/RoseCourt_v1"), { ssr: false });
-const ZardoziTemplate = dynamic(() => import("@/templates/Zardozi_v1"), { ssr: false });
-const HaveliGateTemplate = dynamic(() => import("@/templates/HaveliGate_v1"), { ssr: false });
-const MorPankhTemplate = dynamic(() => import("@/templates/MorPankh_v1"), { ssr: false });
-const RajwadaTemplate = dynamic(() => import("@/templates/Rajwada_v1"), { ssr: false });
-const RoyalBaraatTemplate = dynamic(() => import("@/templates/RoyalBaraat_v1"), { ssr: false });
-const EternityTemplate = dynamic(() => import("@/templates/Eternity_v1"), { ssr: false });
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ExternalLink, Monitor, Move, RotateCcw, Smartphone, Tablet } from "lucide-react";
+import { InvitationLayout, LayoutAdjustment, LayoutDevice, WeddingData } from "@/lib/types";
+import { DEVICES, MAX_MOVE, MAX_SIZE, MIN_SIZE, getAdjustment, setAdjustment } from "@/lib/layoutAdjust";
+import { withBasePath } from "@/lib/basePath";
+import type { PreviewMessage, PreviewReply } from "@/app/preview-frame/page";
 
 interface PhonePreviewProps {
   wedding: WeddingData;
+  onLayoutChange: (layout: InvitationLayout) => void;
 }
 
-function TemplateRenderer({ wedding }: { wedding: WeddingData }) {
-  const props = { wedding, skipEnvelope: true };
-  switch (wedding.template_id) {
-    case "SaloniJay_v1":
-      return <SaloniJayTemplate {...props} />;
-    case "WeddingElegant_v2":
-      return <WeddingElegantTemplate {...props} />;
-    case "Anniversary_v3":
-      return <AnniversaryTemplate {...props} />;
+const DEVICE_ICONS = { phone: Smartphone, tablet: Tablet, desktop: Monitor };
 
-    case "RoyalInvites_v1":
-      return <RoyalInvitesTemplate {...props} />;
+// Map template to a representative background colour for the frame chrome
+const FRAME_BG: Record<WeddingData["template_id"], string> = {
+  SaloniJay_v1: "#2a1a0a",
+  WeddingElegant_v2: "#3a2a2a",
+  Anniversary_v3: "#1a1f3a",
+  RoyalInvites_v1: "#2c1a0e",
+  LotusLake_v1: "#174a4a",
+  RoseCourt_v1: "#4e5d43",
+  Zardozi_v1: "#54182b",
+  HaveliGate_v1: "#1d3a58",
+  MorPankh_v1: "#0c3548",
+  Rajwada_v1: "#8d4a45",
+  RoyalBaraat_v1: "#0f5f66",
+  Eternity_v1: "#2b060d",
+};
 
-    case "LotusLake_v1":
-      return <LotusLakeTemplate {...props} />;
+const BUTTON = "flex items-center gap-1.5 h-8 px-3 rounded-full border border-[#E8E0D8] font-sans text-xs font-medium transition-colors";
+const RESET = "flex shrink-0 items-center gap-1 text-blue-700 disabled:opacity-40";
 
-    case "RoseCourt_v1":
-      return <RoseCourtTemplate {...props} />;
+export default function PhonePreview({ wedding, onLayoutChange }: PhonePreviewProps) {
+  const [device, setDevice] = useState<LayoutDevice>("phone");
+  const [adjust, setAdjust] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [room, setRoom] = useState({ width: 0, height: 0 });
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const roomRef = useRef<HTMLDivElement>(null);
 
-    case "Zardozi_v1":
-      return <ZardoziTemplate {...props} />;
+  const template = wedding.template_id;
+  const screen = DEVICES.find((d) => d.id === device)!;
+  const scale = Math.min(1, room.width / screen.width, room.height / screen.height);
+  const own = wedding.layout?.[template]?.[device] ?? {};
+  const value = selected ? getAdjustment(wedding.layout, template, device, selected) : null;
 
-    case "HaveliGate_v1":
-      return <HaveliGateTemplate {...props} />;
+  const change = (key: string, next: LayoutAdjustment | null) =>
+    onLayoutChange(setAdjustment(wedding.layout, template, device, key, next));
 
-    case "MorPankh_v1":
-      return <MorPankhTemplate {...props} />;
+  const post = useCallback(() => {
+    const message: PreviewMessage = { type: "yt-preview", wedding, device, adjust, selected };
+    frameRef.current?.contentWindow?.postMessage(message, window.location.origin);
+  }, [wedding, device, adjust, selected]);
 
-    case "Rajwada_v1":
-      return <RajwadaTemplate {...props} />;
+  useEffect(post, [post]);
 
-    case "RoyalBaraat_v1":
-      return <RoyalBaraatTemplate {...props} />;
+  useEffect(() => {
+    const onMessage = (e: MessageEvent<PreviewReply>) => {
+      if (e.origin !== window.location.origin || e.source !== frameRef.current?.contentWindow) return;
+      if (e.data?.type === "yt-ready") post();
+      if (e.data?.type === "yt-select") setSelected(e.data.key);
+      if (e.data?.type === "yt-adjust") onLayoutChange(setAdjustment(wedding.layout, template, device, e.data.key, e.data.value));
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [post, wedding.layout, template, device, onLayoutChange]);
 
-    case "Eternity_v1":
-      return <EternityTemplate {...props} />;
-
-    default:
-      return <SaloniJayTemplate {...props} />;
-  }
-}
-
-export default function PhonePreview({ wedding }: PhonePreviewProps) {
-  // Map template to a representative background colour for the frame chrome
-  const frameBg =
-    wedding.template_id === "Anniversary_v3"
-      ? "#1a1f3a"
-      : wedding.template_id === "WeddingElegant_v2"
-      ? "#3a2a2a"
-      : wedding.template_id === "RoyalInvites_v1"
-      ? "#2c1a0e"
-      : wedding.template_id === "LotusLake_v1"
-      ? "#174a4a"
-      : wedding.template_id === "RoseCourt_v1"
-      ? "#4e5d43"
-      : wedding.template_id === "Zardozi_v1"
-      ? "#54182b"
-      : wedding.template_id === "HaveliGate_v1"
-      ? "#1d3a58"
-      : wedding.template_id === "MorPankh_v1"
-      ? "#0c3548"
-      : wedding.template_id === "Rajwada_v1"
-      ? "#8d4a45"
-      : wedding.template_id === "RoyalBaraat_v1"
-      ? "#0f5f66"
-      : wedding.template_id === "Eternity_v1"
-      ? "#2b060d"
-      : "#2a1a0a";
+  // Fit the screen into the space the panel has.
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setRoom(entry.contentRect));
+    observer.observe(roomRef.current!);
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <div className="flex flex-col items-center gap-3">
-      {/* Phone shell */}
-      <motion.div
-        layout
-        key={wedding.template_id}
-        initial={{ opacity: 0, scale: 0.96 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.4 }}
-        className="relative rounded-[2.5rem] overflow-hidden shadow-2xl border-[6px]"
-        style={{
-          borderColor: frameBg,
-          width: 280,
-          height: 560,
-          background: "#FDFBF7",
-          boxShadow: `0 32px 80px -16px rgba(0,0,0,0.35), 0 0 0 1px ${frameBg}`,
-        }}
-      >
-        {/* Notch */}
-        <div
-          className="absolute top-0 left-1/2 -translate-x-1/2 z-50 rounded-b-2xl"
-          style={{ width: 90, height: 24, background: frameBg }}
-        />
+    <div className="flex h-full w-full flex-col items-center gap-3">
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        {DEVICES.map(({ id, label }) => {
+          const Icon = DEVICE_ICONS[id];
+          return (
+            <button key={id} type="button" aria-pressed={device === id} onClick={() => setDevice(id)}
+              className={`${BUTTON} ${device === id ? "bg-[hsl(25,30%,20%)] text-white" : "bg-white text-[hsl(25,30%,20%)] hover:bg-[#FDFBF7]"}`}>
+              <Icon className="h-3.5 w-3.5" /> {label}
+            </button>
+          );
+        })}
+        <button type="button" aria-pressed={adjust} onClick={() => { setAdjust(!adjust); setSelected(null); }}
+          className={`${BUTTON} ${adjust ? "bg-blue-600 text-white" : "bg-white text-[hsl(25,30%,20%)] hover:bg-[#FDFBF7]"}`}>
+          <Move className="h-3.5 w-3.5" /> {adjust ? "Done adjusting" : "Move & resize"}
+        </button>
+      </div>
 
-        {/* Content scroll container */}
-        <div className="absolute inset-0 overflow-hidden phone-preview-wrapper rounded-[2rem]">
-          <div style={{ transform: "scale(0.52)", transformOrigin: "top left", width: "192%", height: "192%" }}>
-            <Suspense
-              fallback={
-                <div className="flex items-center justify-center" style={{ height: 1100 }}>
-                  <div
-                    className="w-10 h-10 rounded-full border-4 animate-spin"
-                    style={{ borderColor: "hsl(43,75%,50%)", borderTopColor: "transparent" }}
-                  />
-                </div>
-              }
-            >
-              <TemplateRenderer wedding={wedding} />
-            </Suspense>
-          </div>
+      {adjust && (
+        // Fixed height: if it grew on selecting, the preview would shift under the pointer mid-drag.
+        <div className="h-28 w-full max-w-xl shrink-0 space-y-2 overflow-y-auto rounded-xl border border-[#E8E0D8] bg-white px-4 py-2.5 font-sans text-xs text-[hsl(25,30%,20%)]">
+          {selected && value ? (
+            <>
+              <div className="flex items-center justify-between gap-3">
+                <strong className="capitalize">{selected.replaceAll("-", " ")}</strong>
+                <button type="button" disabled={!own[selected]} onClick={() => change(selected, null)} className={RESET}>
+                  <RotateCcw className="h-3 w-3" /> Reset
+                </button>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <label className="flex flex-1 items-center gap-2 whitespace-nowrap tabular-nums">
+                  Size {Math.round(value.s * 100)}%
+                  <input type="range" min={MIN_SIZE} max={MAX_SIZE} step={0.05} value={value.s} className="min-w-20 flex-1 accent-blue-600"
+                    onChange={(e) => change(selected, { ...value, s: Number(e.target.value) })} />
+                </label>
+                {([["x", "Right"], ["y", "Down"]] as const).map(([axis, label]) => (
+                  <label key={axis} className="flex items-center gap-1.5">
+                    {label}
+                    <input type="number" step={1} min={-MAX_MOVE} max={MAX_MOVE} value={value[axis]} className="h-7 w-16 rounded border border-[#E8E0D8] px-1.5"
+                      onChange={(e) => change(selected, { ...value, [axis]: Number(e.target.value) })} />
+                  </label>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className="flex items-center justify-between gap-3">
+              <p>Drag anything to move it. Drag its corner, or pinch, to resize.</p>
+              <button type="button" disabled={!Object.keys(own).length} className={RESET}
+                onClick={() => {
+                  if (window.confirm(`Reset every move and resize made for ${screen.label.toLowerCase()} on this design?`))
+                    onLayoutChange({ ...wedding.layout, [template]: { ...wedding.layout?.[template], [device]: {} } });
+                }}>
+                <RotateCcw className="h-3 w-3" /> Reset all
+              </button>
+            </div>
+          )}
+          <p className="text-[11px] text-muted-foreground">
+            {device === "phone"
+              ? "Phone changes also apply to tablet and desktop, until you adjust those separately."
+              : `These changes apply to ${device === "tablet" ? "tablet and desktop" : "desktop only"}. Phones keep their own layout.`}
+            {" "}Event and story changes apply to every card.
+          </p>
         </div>
-      </motion.div>
+      )}
+
+      {/* The device: a real screen of its own size, scaled down to fit */}
+      <div ref={roomRef} className="flex min-h-0 w-full flex-1 items-center justify-center p-2">
+        <div
+          className="relative shrink-0 overflow-hidden rounded-[1.75rem]"
+          style={{
+            width: screen.width * scale,
+            height: screen.height * scale,
+            background: "#FDFBF7",
+            boxShadow: `0 0 0 6px ${FRAME_BG[template] ?? "#2a1a0a"}, 0 32px 80px -16px rgba(0,0,0,0.35)`,
+          }}
+        >
+          <iframe
+            ref={frameRef}
+            src={withBasePath("/preview-frame")}
+            title={`Invitation preview, ${screen.label.toLowerCase()}`}
+            className="absolute left-0 top-0 border-0"
+            style={{ width: screen.width, height: screen.height, transform: `scale(${scale})`, transformOrigin: "top left" }}
+          />
+        </div>
+      </div>
 
       {/* Labels below phone */}
       <div className="flex items-center gap-3 text-xs font-sans">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -16,7 +16,7 @@ import SheetImportPanel from "./SheetImportPanel";
 import Link from "next/link";
 import { useCustomer } from "@/contexts/CustomerContext";
 import { EDITOR_SECTIONS, sectionHref, useEditorSection, useEditorEvent, type EditorSectionId } from "./editorSections";
-import { WeddingData, WeddingEvent, StoryCard, DressCode } from "@/lib/types";
+import { InvitationLayout, WeddingData, WeddingEvent, StoryCard, DressCode } from "@/lib/types";
 import { endOfDay } from "@/lib/expiry";
 
 // ---------- Small helpers ----------
@@ -497,6 +497,7 @@ export default function InvitationEditor() {
     revertEventDescriptionToDefault,
   } = useWedding();
 
+  const updateLayout = useCallback((layout: InvitationLayout) => updateField("layout", layout), [updateField]);
   const section = useEditorSection();
   const eventId = useEditorEvent();
   const [publishing, setPublishing] = useState(false);
@@ -956,8 +957,8 @@ export default function InvitationEditor() {
       </div>
 
       {/* ── Right panel: Phone preview ── */}
-      <div className="hidden lg:flex flex-1 bg-[#F5EFE6] items-center justify-center p-8 overflow-y-auto">
-        <PhonePreview wedding={wedding} />
+      <div className="hidden lg:flex flex-1 bg-[#F5EFE6] min-w-0 items-center justify-center p-6">
+        <PhonePreview wedding={wedding} onLayoutChange={updateLayout} />
       </div>
     </div>
   );

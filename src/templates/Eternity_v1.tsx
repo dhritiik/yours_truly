@@ -45,23 +45,23 @@ function DayEvent({ event, seats, createdAt }: { event: WeddingEvent; seats?: nu
   const group = event.event_group?.trim();
   return (
     <motion.article className={`${s.event} ${open ? s.open : ""}`} onViewportEnter={() => setOpen(true)} viewport={{ once: true, amount: 0.25 }}>
-      <div className={s.when}>
+      <div data-adj="event-when" className={s.when}>
         {day && <div className={s.day} aria-hidden><span>{day}</span></div>}
         <p><strong>{event.date_display}</strong>{event.time_display}</p>
       </div>
       <div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {event.image_url && <img src={cldImagePreset(event.image_url, "card")} alt="" loading="lazy" decoding="async" className={s.photo} />}
-        {group && group.toLowerCase() !== event.event_name.trim().toLowerCase() && <p className={s.group}>{group}</p>}
-        <h3 className={`${s.display} ${s.eventName}`}>{event.event_name}</h3>
-        {event.description && <p className={s.desc}>{event.description}</p>}
+        {event.image_url && <img data-adj="event-art" src={cldImagePreset(event.image_url, "card")} alt="" loading="lazy" decoding="async" className={s.photo} />}
+        {group && group.toLowerCase() !== event.event_name.trim().toLowerCase() && <p data-adj="event-group" className={s.group}>{group}</p>}
+        <h3 data-adj="event-name" className={`${s.display} ${s.eventName}`}>{event.event_name}</h3>
+        {event.description && <p data-adj="event-description" className={s.desc}>{event.description}</p>}
         <DressCodeBlock dressCode={event.dress_code} variant="eternity" />
       </div>
       <div className={s.venue}>
-        {event.location_details && <p><strong>{venue}</strong>{address.join(",").trim()}</p>}
-        {event.parking_note && <p>{event.parking_note}</p>}
-        {typeof seats === "number" && <p className={s.seats}>{seats} {seats === 1 ? "seat" : "seats"} reserved for you</p>}
-        {event.maps_url && <a className={s.button} href={event.maps_url} target="_blank" rel="noopener noreferrer">Open in Maps</a>}
+        {event.location_details && <p data-adj="event-venue"><strong>{venue}</strong>{address.join(",").trim()}</p>}
+        {event.parking_note && <p data-adj="event-parking">{event.parking_note}</p>}
+        {typeof seats === "number" && <p data-adj="event-seats" className={s.seats}>{seats} {seats === 1 ? "seat" : "seats"} reserved for you</p>}
+        {event.maps_url && <a data-adj="event-map" className={s.button} href={event.maps_url} target="_blank" rel="noopener noreferrer">Open in Maps</a>}
       </div>
     </motion.article>
   );
@@ -74,9 +74,9 @@ function Countdown({ event, createdAt }: { event: WeddingEvent; createdAt: strin
   return (
     <section className={s.count} role="timer">
       <div className={s.wrap}>
-        <h2 className={`${s.display} ${s.heading}`}>Counting down</h2>
-        <p>to {event.event_name}, {event.date_display}</p>
-        <div className={s.units}>
+        <h2 data-adj="countdown-heading" className={`${s.display} ${s.heading}`}>Counting down</h2>
+        <p data-adj="countdown-event">to {event.event_name}, {event.date_display}</p>
+        <div data-adj="countdown" className={s.units}>
           {Object.entries(left).map(([unit, n]) => (
             <div key={unit} className={s.unit}><b>{n}</b>{n === 1 ? unit.slice(0, -1) : unit}</div>
           ))}
@@ -96,7 +96,7 @@ function Rings({ scroller }: { scroller: React.RefObject<HTMLDivElement | null> 
   useMotionValueEvent(scrollYProgress, "change", (p) => { if (!held.current && !reduceMotion) setAngle(Math.round(p * (ANGLES - 1))); });
   return (
     <div>
-      <div ref={ref} className={s.turn}>
+      <div ref={ref} data-adj="rings-art" className={s.turn}>
         <div className={s.rings} style={{ backgroundPosition: `${(angle % 6) * 20}% ${Math.floor(angle / 6) * 20}%` }} aria-hidden />
         <input type="range" min={0} max={ANGLES - 1} value={angle} aria-label="Turn the rings" aria-valuetext={`${angle * 10} degrees`}
           onChange={(e) => { held.current = true; setAngle(+e.target.value); }} />
@@ -153,11 +153,11 @@ export default function EternityTemplate({ wedding, guest, skipEnvelope = false 
           <section className={s.hero}>
             <div className={`${s.heroArt} ${photo ? s.heroPhoto : ""}`} aria-hidden />
             <div className={s.heroText}>
-              <motion.p {...fade(0.2)}>Together with their families</motion.p>
-              <h1 className={`${s.display} ${s.heroNames}`}>{line(bride, 0.3)} {line(`& ${groom}`, 0.45)}</h1>
-              {main?.date_display && <motion.p {...fade(1)}>{main.date_display}</motion.p>}
+              <motion.p {...fade(0.2)} data-adj="hero-intro">Together with their families</motion.p>
+              <h1 data-adj="hero-names" className={`${s.display} ${s.heroNames}`}>{line(bride, 0.3)} {line(`& ${groom}`, 0.45)}</h1>
+              {main?.date_display && <motion.p data-adj="hero-date" {...fade(1)}>{main.date_display}</motion.p>}
               <motion.div className={s.heroFoot} {...fade(1.3)}>
-                <p className={s.heroGuest}>{guest?.name ? <>An invitation for <strong>{guest.name}</strong></> : "You are invited"}</p>
+                <p data-adj="hero-guest" className={s.heroGuest}>{guest?.name ? <>An invitation for <strong>{guest.name}</strong></> : "You are invited"}</p>
                 <a href="#invitation" className={s.scrollCue} aria-label="Read the invitation">
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 4v16M6 14l6 6 6-6" /></svg>
                 </a>
@@ -168,27 +168,27 @@ export default function EternityTemplate({ wedding, guest, skipEnvelope = false 
           <section id="invitation" className={s.invite}>
             <div className={s.inviteText}>
               {wedding.religious_header && (
-                <p className={`leading-relaxed mb-8 whitespace-pre-line ${wedding.religious_header_style?.color || "text-[#b08d55]"} ${wedding.religious_header_style?.fontSize || "text-xl"}`}>{wedding.religious_header}</p>
+                <p data-adj="religious-header" className={`leading-relaxed mb-8 whitespace-pre-line ${wedding.religious_header_style?.color || "text-[#b08d55]"} ${wedding.religious_header_style?.fontSize || "text-xl"}`}>{wedding.religious_header}</p>
               )}
-              <RenderCustomText data={wedding.theme_texts?.blessing_intro} defaultColor="" defaultItalic={false} defaultText="With the divine grace & blessings of," />
-              {!!blessing_families?.length && <p className={s.families}>{blessing_families.map((f, i) => <span key={i} className="block">{f}</span>)}</p>}
-              <RenderCustomText data={wedding.theme_texts?.main_invite} defaultColor="" defaultItalic={false} defaultText="we warmly seek your gracious presence and blessings as we celebrate the union of two hearts and families." />
-              <p className={s.guestLine}>We cordially invite <strong>{guest?.name || "You"}</strong></p>
-              <p className="mb-6">to grace the {wedding.occasion_label || "wedding ceremony"} of</p>
+              <RenderCustomText adj="blessing-intro" data={wedding.theme_texts?.blessing_intro} defaultColor="" defaultItalic={false} defaultText="With the divine grace & blessings of," />
+              {!!blessing_families?.length && <p data-adj="families" className={s.families}>{blessing_families.map((f, i) => <span key={i} className="block">{f}</span>)}</p>}
+              <RenderCustomText adj="main-invite" data={wedding.theme_texts?.main_invite} defaultColor="" defaultItalic={false} defaultText="we warmly seek your gracious presence and blessings as we celebrate the union of two hearts and families." />
+              <p data-adj="guest-line" className={s.guestLine}>We cordially invite <strong>{guest?.name || "You"}</strong></p>
+              <p data-adj="occasion-line" className="mb-6">to grace the {wedding.occasion_label || "wedding ceremony"} of</p>
               <div className={s.person}>
-                <h2 className={s.display}>{bride}</h2>
-                {bride_parents && <p>Daughter of {bride_parents}</p>}
+                <h2 data-adj="bride-name" className={s.display}>{bride}</h2>
+                {bride_parents && <p data-adj="bride-parents">Daughter of {bride_parents}</p>}
               </div>
               <div className={s.person}>
-                <h2 className={s.display}>{groom}</h2>
-                {groom_parents && <p>Son of {groom_parents}</p>}
+                <h2 data-adj="groom-name" className={s.display}>{groom}</h2>
+                {groom_parents && <p data-adj="groom-parents">Son of {groom_parents}</p>}
               </div>
               {guest?.custom_note?.trim() && <p className={s.note}>{guest.custom_note.trim()}</p>}
               <div className={s.closing}>
-                <RenderCustomText data={wedding.theme_texts?.closing_message} defaultColor="" defaultItalic={false} defaultText="As they embark on their journey of love and togetherness, your presence will make their special day even more memorable." />
+                <RenderCustomText adj="closing-message" data={wedding.theme_texts?.closing_message} defaultColor="" defaultItalic={false} defaultText="As they embark on their journey of love and togetherness, your presence will make their special day even more memorable." />
               </div>
               {!!signoff_names?.length && (
-                <p className={s.signoff}>With best compliments {signoff_names.map((n, i) => <strong key={i}>{n}</strong>)}</p>
+                <p data-adj="signoff" className={s.signoff}>With best compliments {signoff_names.map((n, i) => <strong key={i}>{n}</strong>)}</p>
               )}
             </div>
             <div className={s.detail} aria-hidden />
@@ -199,7 +199,7 @@ export default function EternityTemplate({ wedding, guest, skipEnvelope = false 
           <section id="events" className={s.events}>
             <AmbientBackground transparent currentTheme={ambient.theme} customParticleUrl={cldImagePreset(ambient.particleUrl, "particle") || undefined} />
             <div className={`${s.wrap} ${s.eventsInner}`}>
-              <h2 className={`${s.display} ${s.heading}`}>The celebrations</h2>
+              <h2 data-adj="events-heading" className={`${s.display} ${s.heading}`}>The celebrations</h2>
               {events.length === 0 && <p className="mt-8">Event details will be shared soon.</p>}
               <div className={s.list}>
                 {events.map((event) => (
@@ -217,9 +217,9 @@ export default function EternityTemplate({ wedding, guest, skipEnvelope = false 
               <Rings scroller={scroller} />
               <div className={s.parting}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {logo && <img src={logo} alt="" loading="lazy" className={s.crest} />}
-                <p>Your blessings are the only gift we desire</p>
-                <h2 className={`${s.display} ${s.farewellNames}`}><span>{bride}</span> <span>&amp; {groom}</span></h2>
+                {logo && <img src={logo} alt="" loading="lazy" data-adj="footer-logo" className={s.crest} />}
+                <p data-adj="footer-blessing">Your blessings are the only gift we desire</p>
+                <h2 data-adj="footer-names" className={`${s.display} ${s.farewellNames}`}><span>{bride}</span> <span>&amp; {groom}</span></h2>
               </div>
             </div>
           </footer>

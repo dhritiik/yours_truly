@@ -100,20 +100,20 @@ const handleVenueClick = (e: React.MouseEvent) => {
           className="relative w-full bg-cream rounded-lg p-4 sm:p-6 invitation-shadow flex flex-col"
           style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)", gridArea: "1 / 1" }}
         >
-          <div className="flex flex-col items-center justify-center mb-4">
+          <div data-adj="event-when" className="flex flex-col items-center justify-center mb-4">
             <span className="font-display text-black text-md mb-1">{event.date_display}</span>
             <div className="text-black text-md font-display font-bold">{event.time_display}</div>
           </div>
           
           <div className="flex justify-center mb-3">
             <h3
-              className={`font-display text-lg sm:text-xl md:text-2xl px-4 sm:px-6 py-2 rounded-full shadow-sm text-center ${getTitleStyles(event.event_name)}`}
+              data-adj="event-name" className={`font-display text-lg sm:text-xl md:text-2xl px-4 sm:px-6 py-2 rounded-full shadow-sm text-center ${getTitleStyles(event.event_name)}`}
             >
               {event.event_name}
             </h3>
           </div>
           
-          <div className="font-body text-black leading-snug text-base flex-grow text-center flex flex-col justify-center">
+          <div data-adj="event-description" className="font-body text-black leading-snug text-base flex-grow text-center flex flex-col justify-center">
              {event.description.split('\n').map((line, i) => {
                const trimmed = line.trim();
                if (trimmed.toLowerCase().includes('dinner') && trimmed.includes('-')) {
@@ -133,7 +133,7 @@ const handleVenueClick = (e: React.MouseEvent) => {
           <DressCodeBlock dressCode={event.dress_code} variant="classic" />
 
           {seatCountText && (
-            <div className="mt-3 mb-2 text-center">
+            <div data-adj="event-seats" className="mt-3 mb-2 text-center">
               <span className="block text-yellow-600 font-display text-sm">looking forward to welcome</span>
               <span className="block text-yellow-600 font-display text-sm mt-1 font-bold">{seatCountText}</span>
             </div>
@@ -147,7 +147,7 @@ const handleVenueClick = (e: React.MouseEvent) => {
           )}
 
           {event.location_details && (
-            <div className="w-full flex flex-col items-center gap-1 font-body text-sage-dark italic border-t border-sage/20 pt-3 mt-auto">
+            <div data-adj="event-venue" className="w-full flex flex-col items-center gap-1 font-body text-sage-dark italic border-t border-sage/20 pt-3 mt-auto">
               <motion.button
                 onClick={handleVenueClick}
                 className="w-full flex flex-col items-center gap-1 hover:text-gold transition-colors cursor-pointer"
@@ -323,7 +323,7 @@ const EventTimeline = ({ events, filteredEventIds, guestCountText, onThemeChange
           >
             <div className="relative z-10 w-full flex flex-col items-center">
               <motion.h3 
-                className={`text-center font-display text-2xl md:text-3xl mb-8 transition-colors duration-500 ${
+                data-adj="event-group" className={`text-center font-display text-2xl md:text-3xl mb-8 transition-colors duration-500 ${
                   getThemeForGroup(group.title) === 'reception' ? 'text-white' : 'text-foreground'
                 }`}
                 initial={{ opacity: 0, y: -20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8 }}
@@ -354,7 +354,7 @@ const EventTimeline = ({ events, filteredEventIds, guestCountText, onThemeChange
                           >
                             <EventCard ref={cardApiRefs.current[event.event_id]} event={event} guestCountSuffix={guestCountText || null} onUserInteraction={handleUserInteraction} eventSeats={showSeats ? eventSeats : undefined} customNote={guest?.custom_note} />
                             <p
-                              className={`text-center font-bold font-body text-sm mt-3 italic animate-pulse transition-colors duration-500 ${
+                              data-adj="flip-hint" className={`text-center font-bold font-body text-sm mt-3 italic animate-pulse transition-colors duration-500 ${
                                   getThemeForGroup(group.title) === 'reception' ? 'text-white/60' : 'text-muted-foreground'
                               }`}
                             >
@@ -461,12 +461,12 @@ export default function AnniversaryTemplate({ wedding, guest, skipEnvelope = fal
             initial={{ opacity: 0, y: 40 }} animate={!showEnvelope ? { opacity: 1, y: 0 } : {}} transition={{ duration: 1, delay: 1.2 }}
           >
             <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={!showEnvelope ? { opacity: 1, scale: 1 } : {}} transition={{ duration: 1, delay: 1.4 }} className="mb-0 md:mb-12 -mt-24 sm:-mt-32 md:mt-0">
-              <img src={logo} alt="Wedding Logo" className="w-48 h-48 sm:w-64 sm:h-64 md:w-72 md:h-72 object-contain mx-auto drop-shadow-lg" />
+              <img data-adj="hero-logo" src={logo} alt="Wedding Logo" className="w-48 h-48 sm:w-64 sm:h-64 md:w-72 md:h-72 object-contain mx-auto drop-shadow-lg" />
             </motion.div>
 
             <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={!showEnvelope ? { opacity: 1, scale: 1 } : {}} transition={{ duration: 1, delay: 1.8 }} className="w-full text-center mt-2 md:mt-0">
               <h1
-                className="font-imperial text-gold mb-0 tracking-wide leading-none break-words [text-shadow:0.5px_0_0_currentColor]"
+                data-adj="hero-names" className="font-imperial text-gold mb-0 tracking-wide leading-none break-words [text-shadow:0.5px_0_0_currentColor]"
               >
                 <span className="text-4xl sm:text-5xl md:text-8xl lg:text-[9rem]">{wedding.couple.bride} </span>
                 <span className="text-2xl sm:text-3xl md:text-6xl lg:text-[6rem] px-2"> &  </span>
@@ -479,7 +479,7 @@ export default function AnniversaryTemplate({ wedding, guest, skipEnvelope = fal
             className="absolute bottom-10 md:bottom-14 left-0 right-0 flex flex-col items-center justify-center gap-1 z-20"
             initial={{ opacity: 0 }} animate={!showEnvelope ? { opacity: 1, y: [0, 10, 0] } : {}} transition={{ opacity: { duration: 0.8, delay: 2.5 }, y: { duration: 1.5, repeat: Infinity, ease: "easeInOut", delay: 2.5 } }}
           >
-            <p className="text-black font-bold text-base sm:text-xl md:text-2xl tracking-widest uppercase animate-pulse">
+            <p data-adj="scroll-hint" className="text-black font-bold text-base sm:text-xl md:text-2xl tracking-widest uppercase animate-pulse">
               Scroll for more
             </p>
             <motion.svg className="w-6 h-6 md:w-8 md:h-8 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24" animate={{ y: [0, 3, 0] }} transition={{ duration: 1.5, repeat: Infinity }}>
@@ -494,7 +494,7 @@ export default function AnniversaryTemplate({ wedding, guest, skipEnvelope = fal
             <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8 }}>
               {wedding.religious_header && (
                 <motion.p 
-                  className={`font-display font-bold tracking-widest mb-8 leading-loose uppercase ${wedding.religious_header_style?.color || "text-sage-dark/80"} ${wedding.religious_header_style?.fontSize || "text-xs md:text-sm"}`}
+                  data-adj="religious-header" className={`font-display font-bold tracking-widest mb-8 leading-loose uppercase ${wedding.religious_header_style?.color || "text-sage-dark/80"} ${wedding.religious_header_style?.fontSize || "text-xs md:text-sm"}`}
                   initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ duration: 0.8, delay: 0.3 }}
                 >
                   {wedding.religious_header}
@@ -502,24 +502,24 @@ export default function AnniversaryTemplate({ wedding, guest, skipEnvelope = fal
               )}
 
               <RenderCustomText 
-                data={wedding.theme_texts?.blessing_intro}
+                adj="blessing-intro" data={wedding.theme_texts?.blessing_intro}
                 defaultText="With the divine grace & blessings of,"
                 className="mb-2"
                 delay={0.4}
               />
-              <div className="mb-4">
+              <div data-adj="families" className="mb-4">
                 {wedding.couple.blessing_families?.map((fam, i) => (
                   <span key={i} className="block font-body text-lg sm:text-xl md:text-2xl text-black italic font-bold leading-relaxed break-words">{fam}</span>
                 ))}
               </div>
               <RenderCustomText 
-                data={wedding.theme_texts?.main_invite}
+                adj="main-invite" data={wedding.theme_texts?.main_invite}
                 defaultText="we warmly seek your gracious presence and blessings as we celebrate the union of two hearts and families."
                 className="mb-10"
                 delay={0.45}
               />
               
-              <motion.div className="font-body text-lg sm:text-xl md:text-2xl text-black mb-4" initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ duration: 0.8, delay: 0.5 }}>
+              <motion.div data-adj="guest-line" className="font-body text-lg sm:text-xl md:text-2xl text-black mb-4" initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ duration: 0.8, delay: 0.5 }}>
                 {guest?.name ? (
                   <>
                     <span className="block">We cordially invite <span className="font-display font-bold text-sage-dark break-words">{guest.name}</span></span>
@@ -529,25 +529,25 @@ export default function AnniversaryTemplate({ wedding, guest, skipEnvelope = fal
                 )}
               </motion.div>
 
-              <p className="font-body text-lg sm:text-xl md:text-2xl text-black leading-relaxed mb-3 max-w-xl mx-auto italic">to grace the {wedding.occasion_label || "wedding ceremony"} of</p>
+              <p data-adj="occasion-line" className="font-body text-lg sm:text-xl md:text-2xl text-black leading-relaxed mb-3 max-w-xl mx-auto italic">to grace the {wedding.occasion_label || "wedding ceremony"} of</p>
 
               <motion.div initial={{ opacity: 0, scale: 0.95 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 0.8, delay: 0.6 }} className="mb-6">
-                {wedding.couple.bride_parents && <p className="font-body font-black text-sm sm:text-base uppercase tracking-wide mb-1">({wedding.couple.bride_parents})</p>}
-                <h2 className="font-imperial text-5xl sm:text-6xl md:text-7xl text-gold mb-0 tracking-wide leading-none break-words">{wedding.couple.bride}</h2>
-                <div className="my-2"><span className="font-display text-4xl sm:text-5xl text-sage-dark/60">&</span></div>
-                <h2 className="font-imperial text-5xl sm:text-6xl md:text-7xl text-gold mb-3 tracking-wide leading-none break-words">{wedding.couple.groom}</h2>
-                {wedding.couple.groom_parents && <p className="font-body font-black text-sm sm:text-base uppercase tracking-wide mt-2 mb-2">({wedding.couple.groom_parents})</p>}
+                {wedding.couple.bride_parents && <p data-adj="bride-parents" className="font-body font-black text-sm sm:text-base uppercase tracking-wide mb-1">({wedding.couple.bride_parents})</p>}
+                <h2 data-adj="bride-name" className="font-imperial text-5xl sm:text-6xl md:text-7xl text-gold mb-0 tracking-wide leading-none break-words">{wedding.couple.bride}</h2>
+                <div data-adj="ampersand" className="my-2"><span className="font-display text-4xl sm:text-5xl text-sage-dark/60">&</span></div>
+                <h2 data-adj="groom-name" className="font-imperial text-5xl sm:text-6xl md:text-7xl text-gold mb-3 tracking-wide leading-none break-words">{wedding.couple.groom}</h2>
+                {wedding.couple.groom_parents && <p data-adj="groom-parents" className="font-body font-black text-sm sm:text-base uppercase tracking-wide mt-2 mb-2">({wedding.couple.groom_parents})</p>}
               </motion.div>
 
               <RenderCustomText 
-                data={wedding.theme_texts?.closing_message}
+                adj="closing-message" data={wedding.theme_texts?.closing_message}
                 defaultText="As they embark on their journey of love and togetherness, your presence will make their special day even more memorable."
                 className="mt-4 mb-10"
                 delay={0.7}
               />
 
               {wedding.couple.signoff_names && (
-                <motion.div className="border-t border-gold/30 pt-8 mt-4" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8, delay: 0.8 }}>
+                <motion.div data-adj="signoff" className="border-t border-gold/30 pt-8 mt-4" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8, delay: 0.8 }}>
                   <p className="font-display text-sage-dark text-sm mb-1">With Best Compliments</p>
                   <p className="font-display text-gold text-lg md:text-base font-bold">
                     {wedding.couple.signoff_names.map((n, i) => <span key={i} className="block">{n}</span>)}
@@ -571,7 +571,7 @@ export default function AnniversaryTemplate({ wedding, guest, skipEnvelope = fal
           <AmbientBackground currentTheme={currentTheme} customParticleUrl={cldImagePreset(currentParticleUrl ?? wedding.assets.ambient_particle_url, "particle") || undefined} />
           <div className="container max-w-4xl mx-auto px-4 sm:px-6 relative z-10">
              <div className="text-center mb-2">
-                <h2 className={`font-display text-2xl sm:text-3xl md:text-5xl mb-2 transition-colors duration-500 ${currentTheme === 'reception' ? 'text-white' : 'text-foreground'}`}>
+                <h2 data-adj="events-heading" className={`font-display text-2xl sm:text-3xl md:text-5xl mb-2 transition-colors duration-500 ${currentTheme === 'reception' ? 'text-white' : 'text-foreground'}`}>
                   {wedding.occasion_label || "the celebration"}
                 </h2>
              </div>
@@ -586,7 +586,7 @@ export default function AnniversaryTemplate({ wedding, guest, skipEnvelope = fal
               <motion.div className="flex items-center justify-center gap-3 mt-6" initial={{ opacity: 0, scale: 0 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.35 }}>
                 <div className="h-px w-12 md:w-20 bg-gold/50" /><span className="text-gold text-xl">✦</span><div className="h-px w-12 md:w-20 bg-gold/50" />
               </motion.div>
-              <div className="font-body font-black text-lg text-black leading-relaxed my-4">
+              <div data-adj="footer-blessing" className="font-body font-black text-lg text-black leading-relaxed my-4">
                 <p>Your Blessings are the Only Gift We Desire</p>
               </div>
               <motion.div className="flex items-center justify-center gap-3" initial={{ opacity: 0, scale: 0 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.35 }}>
@@ -601,8 +601,8 @@ export default function AnniversaryTemplate({ wedding, guest, skipEnvelope = fal
         {/* Footer Section */}
         <footer className="bg-sage pt-4 pb-12 md:pt-6 md:pb-16 relative overflow-hidden">
           <div className="text-center relative z-10 flex flex-col items-center">
-            <img src={logo} alt="Wedding Logo" className="w-56 h-56 md:w-74 md:h-74 object-contain mb-4 opacity-90 drop-shadow-md" />
-            <p className="font-body text-cream-light/70 text-sm">{wedding.couple.bride} & {wedding.couple.groom}</p>
+            <img data-adj="footer-logo" src={logo} alt="Wedding Logo" className="w-56 h-56 md:w-74 md:h-74 object-contain mb-4 opacity-90 drop-shadow-md" />
+            <p data-adj="footer-names" className="font-body text-cream-light/70 text-sm">{wedding.couple.bride} & {wedding.couple.groom}</p>
           </div>
         </footer>
 

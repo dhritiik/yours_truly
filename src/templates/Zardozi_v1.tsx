@@ -41,7 +41,7 @@ function HoopEvent({ event, seats, flip }: { event: WeddingEvent; seats?: number
   const [venue, ...address] = (event.location_details ?? "").split(",");
   return (
     <motion.article className={`${s.event} ${sewn ? s.sewn : ""} ${flip ? s.flip : ""}`} onViewportEnter={() => setSewn(true)} viewport={{ once: true, amount: 0.25 }}>
-      <div className={s.hoop}>
+      <div data-adj="event-art" className={s.hoop}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={event.image_url ? cldImagePreset(event.image_url, "card") : art(getEventEmblem(event, "rose"))}
@@ -51,16 +51,16 @@ function HoopEvent({ event, seats, flip }: { event: WeddingEvent; seats?: number
         <img src={art("hoop")} alt="" loading="lazy" className={s.ring} />
       </div>
       <div className={s.details}>
-        <h3 className={`${s.display} ${s.eventName}`}>{event.event_name}</h3>
-        <p className={s.when}>{event.date_display}{event.date_display && event.time_display && ", "}<span className="whitespace-nowrap">{event.time_display}</span></p>
-        {event.description && <p className="whitespace-pre-line">{event.description}</p>}
+        <h3 data-adj="event-name" className={`${s.display} ${s.eventName}`}>{event.event_name}</h3>
+        <p data-adj="event-when" className={s.when}>{event.date_display}{event.date_display && event.time_display && ", "}<span className="whitespace-nowrap">{event.time_display}</span></p>
+        {event.description && <p data-adj="event-description" className="whitespace-pre-line">{event.description}</p>}
         {event.location_details && (
-          <p className={s.venue}><strong>{venue}</strong>{address.join(",").trim()}</p>
+          <p data-adj="event-venue" className={s.venue}><strong>{venue}</strong>{address.join(",").trim()}</p>
         )}
-        {event.parking_note && <p className="italic">{event.parking_note}</p>}
+        {event.parking_note && <p className="italic" data-adj="event-parking">{event.parking_note}</p>}
         <DressCodeBlock dressCode={event.dress_code} variant="zardozi" />
-        {typeof seats === "number" && <p className={s.seats}>{seats} {seats === 1 ? "seat" : "seats"} reserved for you</p>}
-        {event.maps_url && <a className={s.button} href={event.maps_url} target="_blank" rel="noopener noreferrer">Open in Maps</a>}
+        {typeof seats === "number" && <p data-adj="event-seats" className={s.seats}>{seats} {seats === 1 ? "seat" : "seats"} reserved for you</p>}
+        {event.maps_url && <a data-adj="event-map" className={s.button} href={event.maps_url} target="_blank" rel="noopener noreferrer">Open in Maps</a>}
       </div>
     </motion.article>
   );
@@ -79,7 +79,7 @@ function SaveTheDate({ main, events, createdAt }: { main: WeddingEvent; events: 
   return (
     <section className={s.saveDate}>
       <motion.div className={`${s.patch} ${sewn ? s.sewn : ""}`} onViewportEnter={() => setSewn(true)} viewport={{ once: true, amount: 0.4 }}>
-        <h2 className={`${s.display} ${s.heading}`}>{date.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</h2>
+        <h2 data-adj="date-heading" className={`${s.display} ${s.heading}`}>{date.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</h2>
         <p className="sr-only">{main.event_name}: {main.date_display}</p>
         <div className={s.month} aria-hidden>
           {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => <b key={i}>{d}</b>)}
@@ -93,7 +93,7 @@ function SaveTheDate({ main, events, createdAt }: { main: WeddingEvent; events: 
         </div>
         {left && (
           <>
-            <p className={s.until}>Until {main.event_name}</p>
+            <p data-adj="countdown-event" className={s.until}>Until {main.event_name}</p>
             <div className={s.count} role="timer">
               {Object.entries(left).map(([unit, n]) => <div key={unit}><b>{n}</b>{n === 1 ? unit.slice(0, -1) : unit}</div>)}
             </div>
@@ -149,16 +149,16 @@ export default function ZardoziTemplate({ wedding, guest, skipEnvelope = false }
             <div className={s.heroText}>
               <motion.div {...rise(0.3)}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={logo} alt="" className={s.crest} />
-                <p>Together with their families</p>
+                <img src={logo} alt="" data-adj="hero-logo" className={s.crest} />
+                <p data-adj="hero-intro">Together with their families</p>
               </motion.div>
-              <motion.h1 className={`${s.display} ${s.heroNames}`} {...rise(0.7)}>
+              <motion.h1 data-adj="hero-names" className={`${s.display} ${s.heroNames}`} {...rise(0.7)}>
                 <span>{bride}</span> <span><em>&amp;</em> {groom}</span>
               </motion.h1>
-              {main?.date_display && <motion.p {...rise(1.1)}>{main.date_display}</motion.p>}
+              {main?.date_display && <motion.p data-adj="hero-date" {...rise(1.1)}>{main.date_display}</motion.p>}
             </div>
             <motion.div className={s.heroFoot} {...rise(1.5)}>
-              {guest?.name && <p className={s.heroGuest}>An invitation for <strong>{guest.name}</strong></p>}
+              {guest?.name && <p data-adj="hero-guest" className={s.heroGuest}>An invitation for <strong>{guest.name}</strong></p>}
               <a href="#invitation" className={s.scrollCue} aria-label="Read the invitation">
                 <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 9l7 7 7-7" /></svg>
               </a>
@@ -169,23 +169,23 @@ export default function ZardoziTemplate({ wedding, guest, skipEnvelope = false }
             <div className={s.edging} aria-hidden />
             <div className={s.column}>
               {wedding.religious_header && (
-                <p className={`font-bold leading-relaxed mb-6 whitespace-pre-line ${wedding.religious_header_style?.color || "text-[#9e2b3a]"} ${wedding.religious_header_style?.fontSize || "text-2xl"}`}>{wedding.religious_header}</p>
+                <p data-adj="religious-header" className={`font-bold leading-relaxed mb-6 whitespace-pre-line ${wedding.religious_header_style?.color || "text-[#9e2b3a]"} ${wedding.religious_header_style?.fontSize || "text-2xl"}`}>{wedding.religious_header}</p>
               )}
-              <RenderCustomText data={wedding.theme_texts?.blessing_intro} defaultColor="" defaultText="With the divine grace & blessings of," />
-              {!!blessing_families?.length && <p className={s.families}>{blessing_families.map((f, i) => <span key={i} className="block">{f}</span>)}</p>}
-              <RenderCustomText data={wedding.theme_texts?.main_invite} defaultColor="" defaultText="we warmly seek your gracious presence and blessings as we celebrate the union of two hearts and families." />
-              <p className={s.guestLine}>We cordially invite <strong>{guest?.name || "You"}</strong> to grace the {wedding.occasion_label || "wedding ceremony"} of</p>
+              <RenderCustomText adj="blessing-intro" data={wedding.theme_texts?.blessing_intro} defaultColor="" defaultText="With the divine grace & blessings of," />
+              {!!blessing_families?.length && <p data-adj="families" className={s.families}>{blessing_families.map((f, i) => <span key={i} className="block">{f}</span>)}</p>}
+              <RenderCustomText adj="main-invite" data={wedding.theme_texts?.main_invite} defaultColor="" defaultText="we warmly seek your gracious presence and blessings as we celebrate the union of two hearts and families." />
+              <p data-adj="guest-line" className={s.guestLine}>We cordially invite <strong>{guest?.name || "You"}</strong> to grace the {wedding.occasion_label || "wedding ceremony"} of</p>
               <div className={s.couple}>
-                <h2 className={`${s.display} ${s.names}`}>{bride}</h2>
-                {bride_parents && <small>Daughter of {bride_parents}</small>}
-                <i className={s.display}>&amp;</i>
-                <h2 className={`${s.display} ${s.names}`}>{groom}</h2>
-                {groom_parents && <small>Son of {groom_parents}</small>}
+                <h2 data-adj="bride-name" className={`${s.display} ${s.names}`}>{bride}</h2>
+                {bride_parents && <small data-adj="bride-parents">Daughter of {bride_parents}</small>}
+                <i data-adj="ampersand" className={s.display}>&amp;</i>
+                <h2 data-adj="groom-name" className={`${s.display} ${s.names}`}>{groom}</h2>
+                {groom_parents && <small data-adj="groom-parents">Son of {groom_parents}</small>}
               </div>
               {guest?.custom_note?.trim() && <p className={s.note}>{guest.custom_note.trim()}</p>}
-              <RenderCustomText data={wedding.theme_texts?.closing_message} defaultColor="" defaultText="As they embark on their journey of love and togetherness, your presence will make their special day even more memorable." />
+              <RenderCustomText adj="closing-message" data={wedding.theme_texts?.closing_message} defaultColor="" defaultText="As they embark on their journey of love and togetherness, your presence will make their special day even more memorable." />
               {!!signoff_names?.length && (
-                <p className={s.signoff}>With best compliments {signoff_names.map((n, i) => <strong key={i}>{n}</strong>)}</p>
+                <p data-adj="signoff" className={s.signoff}>With best compliments {signoff_names.map((n, i) => <strong key={i}>{n}</strong>)}</p>
               )}
             </div>
           </section>
@@ -196,11 +196,11 @@ export default function ZardoziTemplate({ wedding, guest, skipEnvelope = false }
             <AmbientBackground transparent currentTheme={ambient.theme} customParticleUrl={cldImagePreset(ambient.particleUrl, "particle") || undefined} />
             <div className={s.edging} aria-hidden />
             <div className={s.eventsInner}>
-              <h2 className={`${s.display} ${s.heading}`}>The celebrations</h2>
+              <h2 data-adj="events-heading" className={`${s.display} ${s.heading}`}>The celebrations</h2>
               {events.length === 0 && <p className="mt-8 text-center">Event details will be shared soon.</p>}
               {groupEvents(events).map((group) => (
                 <div key={group.events[0].event_id}>
-                  {group.title && group.title.toLowerCase() !== group.events[0].event_name.trim().toLowerCase() && <h3 className={`${s.display} ${s.groupTitle}`}>{group.title}</h3>}
+                  {group.title && group.title.toLowerCase() !== group.events[0].event_name.trim().toLowerCase() && <h3 data-adj="event-group" className={`${s.display} ${s.groupTitle}`}>{group.title}</h3>}
                   {group.events.map((event) => (
                     <HoopEvent key={event.event_id} event={event} flip={events.indexOf(event) % 2 === 1} seats={wedding.show_seat_counts !== false ? getGuestEventSeats(event, guest) : undefined} />
                   ))}
@@ -215,8 +215,8 @@ export default function ZardoziTemplate({ wedding, guest, skipEnvelope = false }
           <footer className={s.farewell}>
             <div className={s.night} aria-hidden />
             <div className={s.farewellText}>
-              <p>Your blessings are the only gift we desire</p>
-              <h2 className={`${s.display} ${s.farewellNames}`}>{bride} &amp; {groom}</h2>
+              <p data-adj="footer-blessing">Your blessings are the only gift we desire</p>
+              <h2 data-adj="footer-names" className={`${s.display} ${s.farewellNames}`}>{bride} &amp; {groom}</h2>
             </div>
           </footer>
         </div>

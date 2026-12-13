@@ -151,19 +151,19 @@ const FarmanStop = ({ event, seatCountText }: {
           <div className="farman-dust-dot dot-4"></div>
         </div>
         <motion.div className="farman-content" initial={{ opacity: 0 }} animate={isOpen ? { opacity: 1 } : { opacity: 0 }} transition={{ delay: 0.6, duration: 0.5 }} aria-label={`${event.event_name} details`}>
-          <h3 className="farman-name">{event.event_name}</h3>
+          <h3 data-adj="event-name" className="farman-name">{event.event_name}</h3>
           <div className="farman-rule" aria-hidden="true"></div>
-          <p className="farman-datetime">{event.date_display} · {event.time_display}</p>
-          {event.location_details && <p className="farman-venue">{event.location_details}</p>}
-          <div className="farman-note">
+          <p data-adj="event-when" className="farman-datetime">{event.date_display} · {event.time_display}</p>
+          {event.location_details && <p data-adj="event-venue" className="farman-venue">{event.location_details}</p>}
+          <div data-adj="event-description" className="farman-note">
             {(typeof event.description === "string" ? event.description : "").split("\n").map((line, i) => (
               <p key={i} className={i > 0 ? "mt-1" : ""}>{line.trim()}</p>
             ))}
           </div>
           <DressCodeBlock dressCode={event.dress_code} variant="royal" />
-          {seatCountText && <p className="farman-guest-count">looking forward to welcome: {seatCountText}</p>}
+          {seatCountText && <p data-adj="event-seats" className="farman-guest-count">looking forward to welcome: {seatCountText}</p>}
           {event.maps_url && (
-            <a className="farman-map" href={event.maps_url} target="_blank" rel="noreferrer">
+            <a data-adj="event-map" className="farman-map" href={event.maps_url} target="_blank" rel="noreferrer">
               <svg width="11" height="14" viewBox="0 0 11 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style={{ display: "inline-block", verticalAlign: "middle", marginRight: "4px" }}>
                 <path d="M5.5 0C2.46 0 0 2.46 0 5.5c0 4.12 5.5 8.5 5.5 8.5S11 9.62 11 5.5C11 2.46 8.54 0 5.5 0Z" fill="currentColor" opacity=".72"></path>
                 <circle cx="5.5" cy="5.5" r="2" fill="#fff" opacity=".88"></circle>
@@ -441,7 +441,7 @@ export default function RoyalInvitesTemplate({ wedding, guest, skipEnvelope = fa
               initial={{ opacity: 0, y: 20 }} animate={!showEnvelope ? { opacity: 1, y: 0 } : {}} transition={{ duration: 1, delay: 0.5 }}
             >
               <div className="w-full h-full flex flex-col items-center justify-center safe-zone-content">
-                <p className="font-serif italic text-[#4f5348] font-div-blessings leading-tight m-0">
+                <p data-adj="religious-header" className="font-serif italic text-[#4f5348] font-div-blessings leading-tight m-0">
                   {(wedding.religious_header || "With the blessings of the divine\nand the love of our families").split("\n").map((line, i) => (
                     <span key={i}>{i > 0 && <br />}{line}</span>
                   ))}
@@ -450,23 +450,23 @@ export default function RoyalInvitesTemplate({ wedding, guest, skipEnvelope = fa
                 <div className="w-[65%] h-[1px] bg-[#d8c29d] opacity-40" />
 
                 <div className="flex flex-col items-center leading-none">
-                  <h1 className="font-imperial italic font-div-name-g text-[#c79b4a] mb-0.5">{groomName}</h1>
-                  <h1 className="font-imperial italic font-div-name-b text-[#c79b4a]">&amp; {brideName}</h1>
+                  <h1 data-adj="groom-name" className="font-imperial italic font-div-name-g text-[#c79b4a] mb-0.5">{groomName}</h1>
+                  <h1 data-adj="bride-name" className="font-imperial italic font-div-name-b text-[#c79b4a]">&amp; {brideName}</h1>
                 </div>
 
                 <div className="w-[65%] h-[1px] bg-[#d8c29d] opacity-40" />
 
                 <div className="space-y-0.5 text-center w-full">
                   {wedding.couple.bride_parents && (
-                    <p className="font-serif text-[#4f5348] font-div-parents italic leading-tight m-0">{wedding.couple.bride_parents}</p>
+                    <p data-adj="bride-parents" className="font-serif text-[#4f5348] font-div-parents italic leading-tight m-0">{wedding.couple.bride_parents}</p>
                   )}
                   {wedding.couple.groom_parents && (
-                    <p className="font-serif text-[#4f5348] font-div-parents italic leading-tight m-0">{wedding.couple.groom_parents}</p>
+                    <p data-adj="groom-parents" className="font-serif text-[#4f5348] font-div-parents italic leading-tight m-0">{wedding.couple.groom_parents}</p>
                   )}
                 </div>
 
                 {guest?.name ? (
-                  <div className="flex flex-col items-center text-center">
+                  <div data-adj="guest-line" className="flex flex-col items-center text-center">
                     <p className="font-serif text-[#4f5348] font-div-invite-label italic m-0">cordially invite</p>
                     <span className="block font-serif font-bold font-div-guest-target text-[#8b1a1a] mt-0.5 leading-tight">{guest.name}</span>
                     <p className="font-serif text-[#4f5348] font-div-invite-label italic mt-0.5 m-0">
@@ -474,12 +474,12 @@ export default function RoyalInvitesTemplate({ wedding, guest, skipEnvelope = fa
                     </p>
                   </div>
                 ) : (
-                  <p className="font-serif text-[#4f5348] font-div-invite-label italic m-0">
+                  <p data-adj="guest-line" className="font-serif text-[#4f5348] font-div-invite-label italic m-0">
                     invite you to celebrate their {wedding.occasion_label || "wedding"}
                   </p>
                 )}
 
-                <a href="#events" className="bg-[#3b4435] text-[#d8c29d] btn-div-cta tracking-[0.2em] uppercase hover:bg-[#2c3326] transition-colors z-30 shadow-md font-bold">
+                <a href="#events" data-adj="hero-button" className="bg-[#3b4435] text-[#d8c29d] btn-div-cta tracking-[0.2em] uppercase hover:bg-[#2c3326] transition-colors z-30 shadow-md font-bold">
                   View Events
                 </a>
               </div>
@@ -494,8 +494,8 @@ export default function RoyalInvitesTemplate({ wedding, guest, skipEnvelope = fa
           <AmbientBackground currentTheme={currentTheme} customParticleUrl={cldImagePreset(wedding.assets.ambient_particle_url, "particle") || undefined} />
           <div className="container mx-auto px-4 relative z-10">
             <div className="text-center mb-16">
-              <p className="text-[#c79b4a] uppercase tracking-widest text-xs mb-2 font-bold">Celebration Journey</p>
-              <h2 className="font-serif text-3xl sm:text-4xl text-[#fdfbf7] italic">Our Events</h2>
+              <p data-adj="events-eyebrow" className="text-[#c79b4a] uppercase tracking-widest text-xs mb-2 font-bold">Celebration Journey</p>
+              <h2 data-adj="events-heading" className="font-serif text-3xl sm:text-4xl text-[#fdfbf7] italic">Our Events</h2>
             </div>
             <EventTimeline events={wedding.events} guest={guest} showSeats={wedding.show_seat_counts !== false} />
           </div>
@@ -510,13 +510,13 @@ export default function RoyalInvitesTemplate({ wedding, guest, skipEnvelope = fa
                 <div className="h-px w-10 bg-[#d8c29d]" /><span className="text-[#c79b4a] text-lg">✦</span><div className="h-px w-10 bg-[#d8c29d]" />
               </div>
               <div className="space-y-6">
-                <div>
+                <div data-adj="families">
                   <p className="font-serif text-[#7a5c3a] text-xs uppercase tracking-widest mb-2 font-bold">With Best Compliments</p>
                   <p className="font-serif text-[#4f5348] text-sm md:text-base leading-relaxed italic">
                     {bestComplimentsLines.map((line, i) => (<span key={i}>{i > 0 && <br />}{line}</span>))}
                   </p>
                 </div>
-                <div>
+                <div data-adj="signoff">
                   <p className="font-serif text-[#7a5c3a] text-xs uppercase tracking-widest mb-2 font-bold">With Love</p>
                   <p className="font-serif text-[#4f5348] text-sm md:text-base italic">{loveNames}</p>
                 </div>
@@ -535,7 +535,7 @@ export default function RoyalInvitesTemplate({ wedding, guest, skipEnvelope = fa
               <div className="flex items-center justify-center gap-3 mb-4">
                 <div className="h-px w-12 bg-gradient-to-r from-transparent to-[#c79b4a]" /><span className="text-[#c79b4a] text-sm">✦</span><div className="h-px w-12 bg-gradient-to-l from-transparent to-[#c79b4a]" />
               </div>
-              <p className="font-serif text-[#863745] text-lg italic tracking-wide">Your Blessings are the Only Gift We Desire</p>
+              <p data-adj="footer-blessing" className="font-serif text-[#863745] text-lg italic tracking-wide">Your Blessings are the Only Gift We Desire</p>
               <div className="flex items-center justify-center gap-3 mt-4">
                 <div className="h-px w-12 bg-gradient-to-r from-transparent to-[#c79b4a]" /><span className="text-[#c79b4a] text-sm">✦</span><div className="h-px w-12 bg-gradient-to-l from-transparent to-[#c79b4a]" />
               </div>
@@ -550,9 +550,9 @@ export default function RoyalInvitesTemplate({ wedding, guest, skipEnvelope = fa
           <img src={PEACOCK} alt="" className="absolute right-0 bottom-0 w-32 md:w-48 opacity-10 pointer-events-none select-none" />
           <img src={PEACOCK} alt="" className="absolute left-0 bottom-0 w-32 md:w-48 opacity-10 pointer-events-none select-none" style={{ transform: "scaleX(-1)" }} />
           <div className="text-center relative z-10 flex flex-col items-center gap-3">
-            <img src={MENU_BG} alt={`${groomName} & ${brideName}`} className="w-28 h-28 md:w-40 md:h-40 object-contain opacity-90 drop-shadow-lg" />
-            <p className="font-serif text-[#e8b4b8]/70 text-sm tracking-widest">{brideName} &amp; {groomName}</p>
-            <p className="font-serif text-[#c79b4a]/50 text-xs tracking-widest uppercase">With Love &amp; Joy</p>
+            <img data-adj="footer-logo" src={MENU_BG} alt={`${groomName} & ${brideName}`} className="w-28 h-28 md:w-40 md:h-40 object-contain opacity-90 drop-shadow-lg" />
+            <p data-adj="footer-names" className="font-serif text-[#e8b4b8]/70 text-sm tracking-widest">{brideName} &amp; {groomName}</p>
+            <p data-adj="footer-love" className="font-serif text-[#c79b4a]/50 text-xs tracking-widest uppercase">With Love &amp; Joy</p>
           </div>
         </footer>
       </motion.div>

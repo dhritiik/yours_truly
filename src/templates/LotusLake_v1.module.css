@@ -1,5 +1,4 @@
-/* Lotus Lake. Breakpoints are container queries, not media queries: the dashboard's
-   phone preview renders the template in a 515px box on a laptop-wide screen. */
+/* Lotus Lake. Breakpoints are container queries, not media queries. */
 .root {
   --ll-ink: #3b1f33; --ll-lotus: #8c2f55; --ll-jade: #174a4a; --ll-ivory: #fff8ee; --ll-gold: #b98a3a; --ll-marigold: #f6cd7c;
   position: fixed; inset: 0; container-type: size; background: var(--ll-ivory); color: var(--ll-ink);

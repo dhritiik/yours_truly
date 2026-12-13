@@ -337,9 +337,9 @@ export function useInvitationStore(customerId: string | null) {
       if (!normalizedSlug) {
         return { success: false, error: "Please enter a valid slug using letters, numbers, or hyphens." };
       }
-      // /report/{token} is the shared report page — a wedding there would be unreachable.
-      if (normalizedSlug === "report") {
-        return { success: false, error: "\"report\" is reserved. Please choose another slug." };
+      // /report/{token} is the shared report page and /preview-frame the editor's preview — a wedding there would be unreachable.
+      if (normalizedSlug === "report" || normalizedSlug === "preview-frame") {
+        return { success: false, error: `"${normalizedSlug}" is reserved. Please choose another slug.` };
       }
 
       const expireAt = endOfDay(wedding.end_date);

@@ -1,5 +1,4 @@
-/* Royal Baraat. Breakpoints are container queries, not media queries: the dashboard's
-   phone preview renders the template in a 515px box on a laptop-wide screen. */
+/* Royal Baraat. Breakpoints are container queries, not media queries. */
 .root {
   --rb-ink: #43211c; --rb-ruby: #8c1230; --rb-teal: #0f5f66; --rb-cream: #fdf1da; --rb-gold: #d9a441; --rb-zari: #ffe2a0;
   position: fixed; inset: 0; container-type: size; background: var(--rb-cream); color: var(--rb-ink);

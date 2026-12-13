@@ -174,11 +174,11 @@ export default function RsvpSection({ wedding, guest, variant = "classic" }: {
   return (
     <section id="rsvp" className={s.section}>
       <div className={s.card}>
-        <p className={s.eyebrow}>Kindly Reply</p>
-        <h2 className={s.title}>RSVP</h2>
+        <p data-adj="rsvp-eyebrow" className={s.eyebrow}>Kindly Reply</p>
+        <h2 data-adj="rsvp-title" className={s.title}>RSVP</h2>
         {answered ? (
           <>
-            <p className={s.body}>
+            <p data-adj="rsvp-text" className={s.body}>
               {status === "Accepted"
                 ? `Thank you, ${first}! We can't wait to celebrate with you.`
                 : `Thank you for letting us know, ${first}. You will be missed.`}
@@ -196,8 +196,8 @@ export default function RsvpSection({ wedding, guest, variant = "classic" }: {
           </>
         ) : (
           <>
-            <p className={s.body}>{first ? `${first}, will you be joining us?` : "Will you be joining us?"}</p>
-            <div className="flex gap-3">
+            <p data-adj="rsvp-text" className={s.body}>{first ? `${first}, will you be joining us?` : "Will you be joining us?"}</p>
+            <div data-adj="rsvp-buttons" className="flex gap-3">
               <button className={s.yes} disabled={busy || !guest} onClick={() => submit("Accepted")}>Joyfully Accept</button>
               <button className={s.no} disabled={busy || !guest} onClick={() => submit("Declined")}>Regretfully Decline</button>
             </div>

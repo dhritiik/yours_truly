@@ -201,12 +201,12 @@ export default function StorySection({ wedding, variant = "classic" }: {
           initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }} transition={{ duration: 0.7 }}
         >
-          <p className={`${t.eyebrow} mb-2`}>How It All Began</p>
-          <h2 className={t.heading}>{wedding.story_heading || "Our Story"}</h2>
+          <p data-adj="story-eyebrow" className={`${t.eyebrow} mb-2`}>How It All Began</p>
+          <h2 data-adj="story-heading" className={t.heading}>{wedding.story_heading || "Our Story"}</h2>
         </motion.div>
 
         {/* Date above the photo */}
-        <div className="h-9 md:h-11 mb-4 md:mb-6 flex items-center justify-center">
+        <div data-adj="story-date" className="h-9 md:h-11 mb-4 md:mb-6 flex items-center justify-center">
           <AnimatePresence mode="wait">
             <motion.p
               key={active.id + "-date"} className={t.date}
@@ -220,7 +220,7 @@ export default function StorySection({ wedding, variant = "classic" }: {
 
         {/* Card stack */}
         <div
-          className="relative mx-auto flex items-center justify-center outline-none
+          data-adj="story-photos" className="relative mx-auto flex items-center justify-center outline-none
                      w-full h-[min(430px,95vw)] sm:h-[480px] md:h-[560px] lg:h-[600px]"
           tabIndex={0} onKeyDown={onKey}
         >
@@ -291,8 +291,8 @@ export default function StorySection({ wedding, variant = "classic" }: {
               initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.3 }}
             >
-              {active.title && <p className={`${t.title} mb-2`}>{active.title}</p>}
-              <p className={t.desc}>{active.description}</p>
+              {active.title && <p data-adj="story-title" className={`${t.title} mb-2`}>{active.title}</p>}
+              <p data-adj="story-text" className={t.desc}>{active.description}</p>
             </motion.div>
           </AnimatePresence>
         </div>
@@ -307,7 +307,7 @@ export default function StorySection({ wedding, variant = "classic" }: {
               />
             ))}
           </div>
-          {cards.length > 1 && <p className={t.hint}>Swipe to continue the story</p>}
+          {cards.length > 1 && <p data-adj="story-hint" className={t.hint}>Swipe to continue the story</p>}
         </div>
       </div>
     </section>

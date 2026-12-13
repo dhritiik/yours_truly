@@ -129,9 +129,9 @@ function DateReveal({ event }: { event: WeddingEvent }) {
 
   return (
     <section className={s.date}>
-      <h2 className={`${s.display} ${s.heading}`}>Save the date</h2>
+      <h2 data-adj="date-heading" className={`${s.display} ${s.heading}`}>Save the date</h2>
       <div className={s.tray}>
-        <p className={`${s.display} ${s.trayDate}`}>{event.date_display}</p>
+        <p data-adj="date-text" className={`${s.display} ${s.trayDate}`}>{event.date_display}</p>
         {event.time_display && <p className="mt-2 text-2xl">{event.time_display}</p>}
         {event.location_details && <p className="mt-1 text-xl italic">{event.location_details.split(",")[0]}</p>}
         {!reduceMotion && <canvas ref={canvasRef} aria-hidden className={revealed ? s.gone : undefined} />}
@@ -149,9 +149,9 @@ function VineEvent({ event, seats, index }: { event: WeddingEvent; seats?: numbe
   return (
     <motion.article className={`${s.event} ${index % 2 ? s.flip : ""} ${open ? s.open : ""}`} onViewportEnter={() => setOpen(true)} viewport={{ once: true, margin: "0px 0px -45% 0px" }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={art(ROSES[index % 3])} alt="" className={s.bloom} />
+      <img src={art(ROSES[index % 3])} alt="" data-adj="event-flower" className={s.bloom} />
       <div className={s.card}>
-        <div className={s.window}>
+        <div data-adj="event-art" className={s.window}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={event.image_url ? cldImagePreset(event.image_url, "card") : withBasePath(`/invite-emblem-${getEventEmblem(event, "rose")}.webp`)}
@@ -159,14 +159,14 @@ function VineEvent({ event, seats, index }: { event: WeddingEvent; seats?: numbe
           />
         </div>
         <div className={s.cardText}>
-          <h3 className={`${s.display} ${s.eventName}`}>{event.event_name}</h3>
-          <p className={s.when}>{event.date_display}{event.date_display && event.time_display && ", "}<span className="whitespace-nowrap">{event.time_display}</span></p>
-          {event.description && <p className="whitespace-pre-line">{event.description}</p>}
-          {event.location_details && <p className={s.venue}><strong>{venue}</strong>{address.join(",").trim()}</p>}
-          {event.parking_note && <p className="italic">{event.parking_note}</p>}
+          <h3 data-adj="event-name" className={`${s.display} ${s.eventName}`}>{event.event_name}</h3>
+          <p data-adj="event-when" className={s.when}>{event.date_display}{event.date_display && event.time_display && ", "}<span className="whitespace-nowrap">{event.time_display}</span></p>
+          {event.description && <p data-adj="event-description" className="whitespace-pre-line">{event.description}</p>}
+          {event.location_details && <p data-adj="event-venue" className={s.venue}><strong>{venue}</strong>{address.join(",").trim()}</p>}
+          {event.parking_note && <p className="italic" data-adj="event-parking">{event.parking_note}</p>}
           <DressCodeBlock dressCode={event.dress_code} variant="rose" />
-          {typeof seats === "number" && <p className={s.seats}>{seats} {seats === 1 ? "seat" : "seats"} reserved for you</p>}
-          {event.maps_url && <a className={s.button} href={event.maps_url} target="_blank" rel="noopener noreferrer">Open in Maps</a>}
+          {typeof seats === "number" && <p data-adj="event-seats" className={s.seats}>{seats} {seats === 1 ? "seat" : "seats"} reserved for you</p>}
+          {event.maps_url && <a data-adj="event-map" className={s.button} href={event.maps_url} target="_blank" rel="noopener noreferrer">Open in Maps</a>}
         </div>
       </div>
     </motion.article>
@@ -191,9 +191,9 @@ function Countdown({ event, createdAt }: { event: WeddingEvent; createdAt: strin
   if (!left) return null;
   return (
     <div className={s.count} role="timer">
-      <h2 className={`${s.display} ${s.heading}`}>Counting down</h2>
-      <p>to {event.event_name}, {event.date_display}</p>
-      <div className={s.digits}>
+      <h2 data-adj="countdown-heading" className={`${s.display} ${s.heading}`}>Counting down</h2>
+      <p data-adj="countdown-event">to {event.event_name}, {event.date_display}</p>
+      <div data-adj="countdown" className={s.digits}>
         {Object.entries(left).map(([unit, n]) => <span key={unit}><b>{n}</b>{n === 1 ? unit.slice(0, -1) : unit}</span>)}
       </div>
     </div>
@@ -217,10 +217,10 @@ function Farewell({ wedding, logo, main }: { wedding: WeddingData; logo: string;
       <div>
         {main && <Countdown event={main} createdAt={wedding.created_at} />}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={logo} alt="" loading="lazy" className={s.crest} />
-        <p>Your blessings are the only gift we desire</p>
-        <p className={s.script}>{bride} &amp; {groom}</p>
-        <button type="button" className={s.button} onClick={() => setShowers(showers + 1)}>Shower them with petals</button>
+        <img src={logo} alt="" loading="lazy" data-adj="footer-logo" className={s.crest} />
+        <p data-adj="footer-blessing">Your blessings are the only gift we desire</p>
+        <p data-adj="footer-names" className={s.script}>{bride} &amp; {groom}</p>
+        <button type="button" data-adj="footer-button" className={s.button} onClick={() => setShowers(showers + 1)}>Shower them with petals</button>
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {showers > 0 && petals.map((p, i) => <img key={`${showers}-${i}`} src={art(`petal-${p.img}`)} alt="" className={s.shower} style={p.style} />)}
@@ -276,15 +276,15 @@ export default function RoseCourtTemplate({ wedding, guest, skipEnvelope = false
               <img key={left} src={art(`petal-${(i % 3) + 1}`)} alt="" className={s.drift} style={{ left: `${left}%`, animationDuration: `${secs}s`, animationDelay: `${delay}s` }} />
             ))}
             <div className={s.heroText}>
-              <motion.p {...rise(0.2)}>Together with their families</motion.p>
-              <h1 className={`${s.script} ${s.heroNames}`}>
+              <motion.p {...rise(0.2)} data-adj="hero-intro">Together with their families</motion.p>
+              <h1 data-adj="hero-names" className={`${s.script} ${s.heroNames}`}>
                 <span className={write} style={{ animationDelay: "0.5s" }}>{bride}</span>{" "}
                 <span className={write} style={{ animationDelay: "1.6s" }}>&amp; {groom}</span>
               </h1>
-              {main?.location_details && <motion.p {...rise(2.6)}>{main.location_details.split(",")[0]}</motion.p>}
+              {main?.location_details && <motion.p data-adj="hero-venue" {...rise(2.6)}>{main.location_details.split(",")[0]}</motion.p>}
             </div>
             <motion.div className={s.heroFoot} {...rise(2.9)}>
-              {guest?.name && <p className={s.heroGuest}>An invitation for <strong>{guest.name}</strong></p>}
+              {guest?.name && <p data-adj="hero-guest" className={s.heroGuest}>An invitation for <strong>{guest.name}</strong></p>}
               <a href="#invitation" className={s.scrollCue} aria-label="Read the invitation">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 9l7 7 7-7" /></svg>
               </a>
@@ -306,23 +306,23 @@ export default function RoseCourtTemplate({ wedding, guest, skipEnvelope = false
               <div className={s.archBody}>
                 <div className={s.archText}>
                   {wedding.religious_header && (
-                    <p className={`font-bold leading-relaxed mb-6 whitespace-pre-line ${wedding.religious_header_style?.color || "text-gold"} ${wedding.religious_header_style?.fontSize || "text-2xl"}`}>{wedding.religious_header}</p>
+                    <p data-adj="religious-header" className={`font-bold leading-relaxed mb-6 whitespace-pre-line ${wedding.religious_header_style?.color || "text-gold"} ${wedding.religious_header_style?.fontSize || "text-2xl"}`}>{wedding.religious_header}</p>
                   )}
-                  <RenderCustomText data={wedding.theme_texts?.blessing_intro} defaultColor="" defaultText="With the divine grace & blessings of," />
-                  {!!blessing_families?.length && <p className={s.families}>{blessing_families.map((f, i) => <span key={i} className="block">{f}</span>)}</p>}
-                  <RenderCustomText data={wedding.theme_texts?.main_invite} defaultColor="" defaultText="we warmly seek your gracious presence and blessings as we celebrate the union of two hearts and families." />
-                  <p className={s.guestLine}>We cordially invite <strong>{guest?.name || "You"}</strong> to grace the {wedding.occasion_label || "wedding ceremony"} of</p>
+                  <RenderCustomText adj="blessing-intro" data={wedding.theme_texts?.blessing_intro} defaultColor="" defaultText="With the divine grace & blessings of," />
+                  {!!blessing_families?.length && <p data-adj="families" className={s.families}>{blessing_families.map((f, i) => <span key={i} className="block">{f}</span>)}</p>}
+                  <RenderCustomText adj="main-invite" data={wedding.theme_texts?.main_invite} defaultColor="" defaultText="we warmly seek your gracious presence and blessings as we celebrate the union of two hearts and families." />
+                  <p data-adj="guest-line" className={s.guestLine}>We cordially invite <strong>{guest?.name || "You"}</strong> to grace the {wedding.occasion_label || "wedding ceremony"} of</p>
                   <div className={s.couple}>
-                    <h2 className={`${s.script} ${s.coupleName}`}>{bride}</h2>
-                    {bride_parents && <small>Daughter of {bride_parents}</small>}
-                    <i className={s.display}>&amp;</i>
-                    <h2 className={`${s.script} ${s.coupleName}`}>{groom}</h2>
-                    {groom_parents && <small>Son of {groom_parents}</small>}
+                    <h2 data-adj="bride-name" className={`${s.script} ${s.coupleName}`}>{bride}</h2>
+                    {bride_parents && <small data-adj="bride-parents">Daughter of {bride_parents}</small>}
+                    <i data-adj="ampersand" className={s.display}>&amp;</i>
+                    <h2 data-adj="groom-name" className={`${s.script} ${s.coupleName}`}>{groom}</h2>
+                    {groom_parents && <small data-adj="groom-parents">Son of {groom_parents}</small>}
                   </div>
                   {guest?.custom_note?.trim() && <p className={s.note}>{guest.custom_note.trim()}</p>}
-                  <RenderCustomText data={wedding.theme_texts?.closing_message} defaultColor="" defaultText="As they embark on their journey of love and togetherness, your presence will make their special day even more memorable." />
+                  <RenderCustomText adj="closing-message" data={wedding.theme_texts?.closing_message} defaultColor="" defaultText="As they embark on their journey of love and togetherness, your presence will make their special day even more memorable." />
                   {!!signoff_names?.length && (
-                    <p className={s.signoff}>With best compliments {signoff_names.map((n, i) => <strong key={i}>{n}</strong>)}</p>
+                    <p data-adj="signoff" className={s.signoff}>With best compliments {signoff_names.map((n, i) => <strong key={i}>{n}</strong>)}</p>
                   )}
                 </div>
               </div>
@@ -335,12 +335,12 @@ export default function RoseCourtTemplate({ wedding, guest, skipEnvelope = false
           <section id="events" className={s.events}>
             <AmbientBackground transparent currentTheme={ambient.theme} customParticleUrl={cldImagePreset(ambient.particleUrl, "particle") || undefined} />
             <div className={s.eventsInner}>
-              <h2 className={`${s.display} ${s.heading}`}>The celebrations</h2>
+              <h2 data-adj="events-heading" className={`${s.display} ${s.heading}`}>The celebrations</h2>
               {events.length === 0 && <p className="mt-8 text-center text-white">Event details will be shared soon.</p>}
               <VinePath events={events} scroller={scrollerRef}>
                 {groupEvents(events).map((group) => (
                   <div key={group.events[0].event_id}>
-                    {group.title && group.title.toLowerCase() !== group.events[0].event_name.trim().toLowerCase() && <h3 className={`${s.display} ${s.groupTitle}`}>{group.title}</h3>}
+                    {group.title && group.title.toLowerCase() !== group.events[0].event_name.trim().toLowerCase() && <h3 data-adj="event-group" className={`${s.display} ${s.groupTitle}`}>{group.title}</h3>}
                     {group.events.map((event) => (
                       <VineEvent key={event.event_id} event={event} index={events.indexOf(event)} seats={wedding.show_seat_counts !== false ? getGuestEventSeats(event, guest) : undefined} />
                     ))}

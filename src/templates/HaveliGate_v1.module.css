@@ -1,5 +1,4 @@
-/* Haveli Gate. Breakpoints are container queries, not media queries: the dashboard's
-   phone preview renders the template in a 515px box on a laptop-wide screen. */
+/* Haveli Gate. Breakpoints are container queries, not media queries. */
 .root {
   --hg-ink: #3a1d16; --hg-madder: #8f2a26; --hg-indigo: #1d3a58; --hg-plaster: #f5e6c8; --hg-ochre: #d99a34; --hg-lamp: #ffcf7d;
   position: fixed; inset: 0; container-type: size; background: var(--hg-plaster); color: var(--hg-ink);

@@ -52,26 +52,26 @@ function BannerEvent({ event, seats, flip }: { event: WeddingEvent; seats?: numb
       <div className={s.banner}>
         <div className={s.frame}>
           <div className={s.content}>
-            <div className={s.emblem}>
+            <div data-adj="event-art" className={s.emblem}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={event.image_url ? cldImagePreset(event.image_url, "card") : withBasePath(`/invite-emblem-${getEventEmblem(event, "lotus")}.webp`)}
             alt="" loading="lazy" decoding="async" className={event.image_url ? s.cover : undefined}
           />
             </div>
-            {group && group.toLowerCase() !== event.event_name.trim().toLowerCase() && <p className={s.group}>{group}</p>}
-            <h3 className={`${s.display} ${s.eventName}`}>{event.event_name}</h3>
+            {group && group.toLowerCase() !== event.event_name.trim().toLowerCase() && <p data-adj="event-group" className={s.group}>{group}</p>}
+            <h3 data-adj="event-name" className={`${s.display} ${s.eventName}`}>{event.event_name}</h3>
             <hr className={s.rule} />
-            {event.date_display && <p className={s.date}><DateText text={event.date_display} /></p>}
-            {event.time_display && <p className={s.time}>{event.time_display}</p>}
-            {event.location_details && <p className={`${s.display} ${s.venue}`}>{venue}</p>}
-            {address.length > 0 && <p>{address.join(",").trim()}</p>}
-            {event.description && <p className="mt-2 whitespace-pre-line">{event.description}</p>}
-            {event.parking_note && <p className="mt-2 italic">{event.parking_note}</p>}
+            {event.date_display && <p data-adj="event-date" className={s.date}><DateText text={event.date_display} /></p>}
+            {event.time_display && <p data-adj="event-time" className={s.time}>{event.time_display}</p>}
+            {event.location_details && <p data-adj="event-venue" className={`${s.display} ${s.venue}`}>{venue}</p>}
+            {address.length > 0 && <p data-adj="event-address">{address.join(",").trim()}</p>}
+            {event.description && <p data-adj="event-description" className="mt-2 whitespace-pre-line">{event.description}</p>}
+            {event.parking_note && <p className="mt-2 italic" data-adj="event-parking">{event.parking_note}</p>}
             <DressCodeBlock dressCode={event.dress_code} variant="rajwada" />
-            {typeof seats === "number" && <p className={s.seats}>{seats} {seats === 1 ? "seat" : "seats"} reserved for you</p>}
+            {typeof seats === "number" && <p data-adj="event-seats" className={s.seats}>{seats} {seats === 1 ? "seat" : "seats"} reserved for you</p>}
             {event.maps_url && (
-              <a className={s.map} href={event.maps_url} target="_blank" rel="noopener noreferrer">
+              <a data-adj="event-map" className={s.map} href={event.maps_url} target="_blank" rel="noopener noreferrer">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.6" /></svg>
                 View on map
               </a>
@@ -91,9 +91,9 @@ function Countdown({ event, createdAt }: { event: WeddingEvent; createdAt: strin
   if (!left) return null;
   return (
     <div className={s.count} role="timer">
-      <h2 className={`${s.display} ${s.heading}`}>Counting down</h2>
-      <p>to {event.event_name}, {event.date_display}</p>
-      <div className={s.niches}>
+      <h2 data-adj="countdown-heading" className={`${s.display} ${s.heading}`}>Counting down</h2>
+      <p data-adj="countdown-event">to {event.event_name}, {event.date_display}</p>
+      <div data-adj="countdown" className={s.niches}>
         {Object.entries(left).map(([unit, n]) => (
           <div key={unit} className={s.niche}><b>{n}</b>{n === 1 ? unit.slice(0, -1) : unit}</div>
         ))}
@@ -109,10 +109,10 @@ function Farewell({ bride, groom, logo }: { bride: string; groom: string; logo: 
       <div className={s.night} aria-hidden><div className={`${s.lights} ${lit ? s.lit : ""}`} /></div>
       <div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={logo} alt="" loading="lazy" className={s.crest} />
-        <p>Your blessings are the only gift we desire</p>
-        <h2 className={`${s.display} ${s.farewellNames}`}>{bride} &amp; {groom}</h2>
-        <button type="button" className={s.button} onClick={() => setLit(!lit)} aria-pressed={lit}>{lit ? "Dim the lamps" : "Light the palace for them"}</button>
+        <img src={logo} alt="" loading="lazy" data-adj="footer-logo" className={s.crest} />
+        <p data-adj="footer-blessing">Your blessings are the only gift we desire</p>
+        <h2 data-adj="footer-names" className={`${s.display} ${s.farewellNames}`}>{bride} &amp; {groom}</h2>
+        <button type="button" data-adj="footer-button" className={s.button} onClick={() => setLit(!lit)} aria-pressed={lit}>{lit ? "Dim the lamps" : "Light the palace for them"}</button>
         <p className="mt-3 min-h-[1.5em]" aria-live="polite">{lit && "The palace is glowing because of you."}</p>
       </div>
     </footer>
@@ -161,14 +161,14 @@ export default function RajwadaTemplate({ wedding, guest, skipEnvelope = false }
           <section className={`${s.hero} ${photo ? s.photo : ""}`}>
             <div className={s.heroArt} aria-hidden />
             <div className={s.heroText}>
-              <motion.p {...rise(0.3)}>Together with their families</motion.p>
-              <motion.h1 className={`${s.display} ${s.heroNames}`} {...rise(0.7)}>
+              <motion.p {...rise(0.3)} data-adj="hero-intro">Together with their families</motion.p>
+              <motion.h1 data-adj="hero-names" className={`${s.display} ${s.heroNames}`} {...rise(0.7)}>
                 <span>{bride}</span> <span>&amp; {groom}</span>
               </motion.h1>
-              {main?.date_display && <motion.p {...rise(1.1)}><DateText text={main.date_display} /></motion.p>}
+              {main?.date_display && <motion.p data-adj="hero-date" {...rise(1.1)}><DateText text={main.date_display} /></motion.p>}
             </div>
             <motion.div className={s.heroFoot} {...rise(1.5)}>
-              {guest?.name && <p className={s.heroGuest}>An invitation for <strong>{guest.name}</strong></p>}
+              {guest?.name && <p data-adj="hero-guest" className={s.heroGuest}>An invitation for <strong>{guest.name}</strong></p>}
               <a href="#invitation" className={s.scrollCue} aria-label="Read the invitation">
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 9l7 7 7-7" /></svg>
               </a>
@@ -179,26 +179,26 @@ export default function RajwadaTemplate({ wedding, guest, skipEnvelope = false }
             <div className={s.fringe} aria-hidden />
             <div className={s.column}>
               {wedding.religious_header && (
-                <p className={`font-bold leading-relaxed mb-6 whitespace-pre-line ${wedding.religious_header_style?.color || "text-gold"} ${wedding.religious_header_style?.fontSize || "text-2xl"}`}>{wedding.religious_header}</p>
+                <p data-adj="religious-header" className={`font-bold leading-relaxed mb-6 whitespace-pre-line ${wedding.religious_header_style?.color || "text-gold"} ${wedding.religious_header_style?.fontSize || "text-2xl"}`}>{wedding.religious_header}</p>
               )}
-              <RenderCustomText data={wedding.theme_texts?.blessing_intro} defaultColor="" defaultText="With the divine grace & blessings of," />
-              {!!blessing_families?.length && <p className={s.families}>{blessing_families.map((f, i) => <span key={i} className="block">{f}</span>)}</p>}
-              <RenderCustomText data={wedding.theme_texts?.main_invite} defaultColor="" defaultText="we warmly seek your gracious presence and blessings as we celebrate the union of two hearts and families." />
-              <p className={s.guestLine}>We cordially invite <strong>{guest?.name || "You"}</strong> to grace the {wedding.occasion_label || "wedding ceremony"} of</p>
+              <RenderCustomText adj="blessing-intro" data={wedding.theme_texts?.blessing_intro} defaultColor="" defaultText="With the divine grace & blessings of," />
+              {!!blessing_families?.length && <p data-adj="families" className={s.families}>{blessing_families.map((f, i) => <span key={i} className="block">{f}</span>)}</p>}
+              <RenderCustomText adj="main-invite" data={wedding.theme_texts?.main_invite} defaultColor="" defaultText="we warmly seek your gracious presence and blessings as we celebrate the union of two hearts and families." />
+              <p data-adj="guest-line" className={s.guestLine}>We cordially invite <strong>{guest?.name || "You"}</strong> to grace the {wedding.occasion_label || "wedding ceremony"} of</p>
               <div className={s.couple}>
-                <h2 className={`${s.display} ${s.names}`}>{bride}</h2>
-                {bride_parents && <small>Daughter of {bride_parents}</small>}
-                <i className={s.display}>&amp;</i>
-                <h2 className={`${s.display} ${s.names}`}>{groom}</h2>
-                {groom_parents && <small>Son of {groom_parents}</small>}
+                <h2 data-adj="bride-name" className={`${s.display} ${s.names}`}>{bride}</h2>
+                {bride_parents && <small data-adj="bride-parents">Daughter of {bride_parents}</small>}
+                <i data-adj="ampersand" className={s.display}>&amp;</i>
+                <h2 data-adj="groom-name" className={`${s.display} ${s.names}`}>{groom}</h2>
+                {groom_parents && <small data-adj="groom-parents">Son of {groom_parents}</small>}
               </div>
               {guest?.custom_note?.trim() && <p className={s.note}>{guest.custom_note.trim()}</p>}
-              <RenderCustomText data={wedding.theme_texts?.closing_message} defaultColor="" defaultText="As they embark on their journey of love and togetherness, your presence will make their special day even more memorable." />
+              <RenderCustomText adj="closing-message" data={wedding.theme_texts?.closing_message} defaultColor="" defaultText="As they embark on their journey of love and togetherness, your presence will make their special day even more memorable." />
               {!!signoff_names?.length && (
-                <p className={s.signoff}>With best compliments {signoff_names.map((n, i) => <strong key={i}>{n}</strong>)}</p>
+                <p data-adj="signoff" className={s.signoff}>With best compliments {signoff_names.map((n, i) => <strong key={i}>{n}</strong>)}</p>
               )}
             </div>
-            <div className={s.elephants} aria-hidden>
+            <div data-adj="invite-art" className={s.elephants} aria-hidden>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {[0, 1].map((i) => <img key={i} src={art("elephant")} alt="" width={820} height={560} loading="lazy" />)}
             </div>
@@ -209,7 +209,7 @@ export default function RajwadaTemplate({ wedding, guest, skipEnvelope = false }
           <section id="events" className={s.events}>
             <AmbientBackground transparent currentTheme={ambient.theme} customParticleUrl={cldImagePreset(ambient.particleUrl, "particle") || undefined} />
             <div className={s.eventsInner}>
-              <h2 className={`${s.display} ${s.heading}`}>The celebrations</h2>
+              <h2 data-adj="events-heading" className={`${s.display} ${s.heading}`}>The celebrations</h2>
               {events.length === 0 && <p className="mt-8 text-center">Event details will be shared soon.</p>}
               <div className={s.list}>
                 {events.map((event, i) => (

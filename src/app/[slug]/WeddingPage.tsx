@@ -25,6 +25,7 @@ import { useSearchParams } from "next/navigation";
 import { doc, getDoc, collection, query, where, getDocs } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { WeddingData, Guest } from "@/lib/types";
+import { layoutCss } from "@/lib/layoutAdjust";
 import { readCachedGuest, writeCachedGuest } from "@/lib/guestCache";
 import dynamic from "next/dynamic";
 
@@ -273,9 +274,16 @@ export default function WeddingPage({ wedding, guestSlug, linkKey }: WeddingPage
     );
   }
 
-  const commonProps = { wedding, guest };
+  return (
+    <>
+      <style>{layoutCss(wedding.layout, wedding.template_id)}</style>
+      <Template wedding={wedding} guest={guest} />
+    </>
+  );
+}
 
-  switch (wedding.template_id) {
+function Template(commonProps: { wedding: WeddingData; guest: Guest | null }) {
+  switch (commonProps.wedding.template_id) {
     case "SaloniJay_v1":
       return (
         <Suspense fallback={<FullPageSpinner />}>

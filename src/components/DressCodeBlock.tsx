@@ -128,7 +128,7 @@ export default function DressCodeBlock({ dressCode, variant = "classic" }: {
   );
 
   return (
-    <div className="w-full my-3 border-y border-current/10 py-3">
+    <div data-adj="dress-code" className="w-full my-3 border-y border-current/10 py-3">
       {hasImage ? (
         <div className="grid grid-cols-[36%_1fr] sm:grid-cols-[40%_1fr] items-center gap-2 sm:gap-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}

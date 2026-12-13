@@ -177,6 +177,14 @@ export interface WeddingReport {
   final?: boolean;     // frozen: guest data deleted, numbers can no longer change
 }
 
+export type LayoutDevice = "phone" | "tablet" | "desktop";
+
+/** Move / resize of one `data-adj` element. x, y: % of a phone's width. s: size, 1 = as designed. */
+export interface LayoutAdjustment { x: number; y: number; s: number }
+
+/** Set by dragging in the dashboard preview (src/lib/layoutAdjust.ts). Kept per template, so trying another design loses nothing. */
+export type InvitationLayout = Partial<Record<WeddingData["template_id"], Partial<Record<LayoutDevice, Record<string, LayoutAdjustment>>>>>;
+
 export interface WeddingData {
   wedding_id: string;
   slug: string;              // e.g., "saloni-jay-2025"
@@ -211,6 +219,7 @@ export interface WeddingData {
   show_seat_counts?: boolean; // "N seats reserved" on each event for the guest (default on)
   occasion_label?: string;   // e.g., "wedding ceremony" or "50th Anniversary Celebration"
   theme_texts?: Record<string, CustomTextSection>;
+  layout?: InvitationLayout;
   created_at: string;
   published_at?: string;     // Set when user explicitly publishes — null means draft-only
   end_date?: string;         // "DD/MM/YYYY" — invite links expire at the end of this day (see lib/expiry.ts)
