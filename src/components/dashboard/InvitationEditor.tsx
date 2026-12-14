@@ -571,7 +571,7 @@ export default function InvitationEditor() {
     const result = await publishInvitation();
     setPublishing(false);
     if (result.success) {
-      setPublishMsg({ text: `Live at /${result.slug || wedding?.slug} ✓`, ok: true });
+      setPublishMsg({ text: result.changed ? `Live at /${result.slug || wedding?.slug} ✓` : "Already up to date ✓", ok: true });
     } else {
       setPublishMsg({ text: result.error ?? "Publish failed", ok: false });
     }

@@ -1,7 +1,7 @@
 // In-memory stand-in for "firebase/firestore", for scripts/check-dashboard-reads.mjs.
-// Covers only what src/lib and useInvitationStore call. `fake.reads` counts document reads.
+// Covers only what src/lib and useInvitationStore call. `fake.reads` counts document reads, `fake.log` lists every write as [path, data].
 export const store = new Map(); // "a/b/c/d" -> data
-export const fake = { reads: 0, writes: 0, failOn: null, listeners: [] };
+export const fake = { reads: 0, writes: 0, log: [], failOn: null, listeners: [] };
 
 const join = (_db, ...segs) => segs.join("/");
 export const doc = (...a) => ({ path: join(...a) });
@@ -20,6 +20,7 @@ const match = (c) => [...store.keys()]
   .filter((k) => k.startsWith(c.path + "/") && !k.slice(c.path.length + 1).includes("/"))
   .filter((k) => c.where.every((w) => { if (w.op !== "in") throw new Error("unsupported " + w.op); return w.value.includes(store.get(k)[w.field]); }));
 export const getDoc = async (ref) => { fake.reads++; return snapOf(ref.path); };
+export const getDocFromServer = getDoc;
 export const getDocsFromServer = async (c) => { const docs = match(c).map(snapOf); fake.reads += Math.max(1, docs.length); return { docs, size: docs.length }; };
 export const getDocs = () => { throw new Error("dashboard lists must use getDocsFromServer"); };
 export const onSnapshot = (target, ...args) => { const l = { target, next: args.find((a) => typeof a === "function") }; fake.listeners.push(l); return () => {}; };
@@ -30,6 +31,7 @@ function apply(path, data, { merge = false, mergeFields, mustExist = false } = {
   for (const [k, v] of Object.entries(data)) {
     if (v === undefined) throw new Error(`Unsupported field value: undefined (${k} in ${path})`);
     if (mergeFields && !mergeFields.includes(k)) continue;
+    if (v?.__del && !merge && !mergeFields && !mustExist) throw new Error("deleteField() needs update() or merge " + path);
     if (v?.__del) delete next[k];
     else if (v?.__inc !== undefined) {
       const [a, b] = k.split(".");
@@ -55,8 +57,21 @@ export function writeBatch() {
         }
       } catch (e) { store.clear(); before.forEach((v, k) => store.set(k, v)); throw e; }
       fake.writes += ops.length;
+      fake.log.push(...ops);
     },
   };
+}
+// All reads first, then all writes or none.
+export async function runTransaction(_db, fn) {
+  const batch = writeBatch();
+  let writing = false;
+  const write = (op) => (...a) => { writing = true; batch[op](...a); };
+  const out = await fn({
+    get: (ref) => { if (writing) throw new Error("transaction read after write"); return getDoc(ref); },
+    set: write("set"), update: write("update"), delete: write("delete"),
+  });
+  await batch.commit();
+  return out;
 }
 const one = async (fn) => { const b = writeBatch(); fn(b); await b.commit(); };
 export const setDoc = (r, d, o) => one((b) => b.set(r, d, o));

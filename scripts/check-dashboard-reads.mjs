@@ -1,4 +1,4 @@
-// Self-check for the dashboard's Firestore reads: Publish, guest edits, reports.
+// Self-check for the dashboard's Firestore reads and writes: Publish, guest edits, reports.
 // Runs the real code (src/lib/*, useInvitationStore) on an in-memory Firestore.
 // Run: node scripts/check-dashboard-reads.mjs
 import assert from "node:assert/strict";
@@ -54,7 +54,9 @@ const pubIds = (slug) => [...store.keys()].filter((k) => k.startsWith(`weddings/
 const reads = async (fn) => { const r = fake.reads; const out = await fn(); return [fake.reads - r, out]; };
 const hook = () => { begin(); return useInvitationStore(ID); };
 const draft = (patch) => { for (const [k, v] of Object.entries(patch)) hook().updateField(k, v); };
-const publish = () => reads(async () => { const r = await hook().publishInvitation(); assert.ok(r.success, r.error); });
+const publish = () => reads(async () => { const r = await hook().publishInvitation(); assert.ok(r.success, r.error); return r; });
+/** What fn writes, as { path: sorted field names }. */
+const written = async (fn) => { const from = fake.log.length; await fn(); return Object.fromEntries(fake.log.slice(from).map(([p, d]) => [p, d && Object.keys(d).sort()])); };
 
 // ── A wedding with 350 guests, never published ──
 store.set(`customers/${ID}`, { customer_id: ID });
@@ -91,6 +93,72 @@ assert.equal(pub("guest-1").rsvp_status, "Accepted", "RSVP kept");
 assert.equal(pub("guest-1").rsvp_count, 1);
 assert.equal(report().accepted, 1);
 assert.equal(new Date(pub("guest-0").expire_at.ms).getDate(), 30);
+
+// ── Publish writes only what differs from the live docs ──
+const DRAFT = `customers/${ID}/invitation/draft`, LIVE = "weddings/a-b", ARCHIVE = "wedding_archives/a-b", REPORT = "wedding_reports/a-b";
+const publishedAt = store.get(LIVE).published_at;
+// Firestore returns map keys in its own order: that is not a change.
+store.set(LIVE, Object.fromEntries(Object.entries(store.get(LIVE)).reverse().map(([k, v]) => [k, k === "couple" ? { groom: v.groom, bride: v.bride } : v])));
+let out;
+assert.deepEqual(await written(async () => { [, out] = await publish(); }), {}, "nothing changed, nothing written");
+assert.equal(out.changed, false);
+assert.equal(store.get(LIVE).published_at, publishedAt);
+
+draft({ occasion_label: "newer text", text_colors: { a: "#111111", b: "#222222" } });
+assert.deepEqual(await written(async () => { [, out] = await publish(); }), {
+  [ARCHIVE]: ["occasion_label", "published_at", "text_colors"], [LIVE]: ["occasion_label", "published_at", "text_colors"], [DRAFT]: ["published_at", "slug"],
+}, "only the edited fields go out");
+assert.equal(out.changed, true);
+assert.equal(store.get(LIVE).published_at, store.get(DRAFT).published_at);
+
+// Removed: a whole field, and one key inside a map.
+const { occasion_label: _removed, ...rest } = hook().wedding;
+hook().replaceWedding({ ...rest, text_colors: { a: "#111111" } });
+await publish();
+for (const p of [LIVE, ARCHIVE]) {
+  assert.ok(!("occasion_label" in store.get(p)), "a removed field is removed live");
+  assert.deepEqual(store.get(p).text_colors, { a: "#111111" });
+}
+
+draft({ rsvp_enabled: true });
+assert.deepEqual(Object.keys(await written(publish)).sort(), [DRAFT, LIVE], "the archive never has RSVP, so it is not touched");
+draft({ events: [{ event_id: "e1", event_name: "Mehndi" }] });
+assert.deepEqual((await written(publish))[REPORT], ["event_list", "slug", "updated_at"]);
+
+// The invite docs are saved together or not at all, and the next Publish sends the rest.
+draft({ occasion_label: "again" });
+const quiet = async (fn) => { const e = console.error; console.error = () => {}; try { return await fn(); } finally { console.error = e; } };
+fake.failOn = (p) => p === LIVE;
+assert.equal((await quiet(() => hook().publishInvitation())).success, false);
+fake.failOn = null;
+assert.ok(!("occasion_label" in store.get(ARCHIVE)), "no half-published invite");
+await publish();
+assert.equal(store.get(LIVE).occasion_label, "again");
+assert.equal(store.get(ARCHIVE).occasion_label, "again");
+
+// Another couple's slug is refused before anything is written.
+store.set("wedding_archives/taken", { owner_uid: "c2", wedding_id: "c2" });
+draft({ slug: "taken" });
+assert.match((await hook().publishInvitation()).error, /already in use/);
+assert.ok(!store.has("weddings/taken"));
+draft({ slug: "a-b" });
+
+// Guests: no end date removes the expiry, and only that; one drifted guest is one write.
+const resync = (end) => written(() => G.publishGuestList(ID, "a-b", end));
+assert.deepEqual(await resync("30/12/2099"), {}, "a re-sync with nothing to repair writes nothing");
+pub("guest-7").name = "Old name";
+assert.deepEqual(await resync("30/12/2099"), { "weddings/a-b/guests/guest-7": ["name"] });
+draft({ end_date: "" });
+// A guest answers while the sync is writing.
+fake.failOn = (p) => { if (p.startsWith("weddings/a-b/guests/")) Object.assign(pub("guest-2"), { rsvp_status: "Declined", rsvp_count: 1 }); return false; };
+const sent = await written(publish);
+fake.failOn = null;
+assert.deepEqual(sent["weddings/a-b/guests/guest-2"], ["expire_at"]);
+assert.ok(!("expire_at" in pub("guest-0")) && !("expire_at" in store.get(LIVE)));
+assert.equal(pub("guest-2").rsvp_status, "Declined", "an RSVP during the sync is kept");
+Object.assign(pub("guest-2"), { rsvp_status: "Pending", rsvp_count: 0 }); // the checks below count one answer
+draft({ end_date: "30/12/2099" });
+await publish();
 
 // ── A sync that fails halfway is repeated, even if the change is undone ──
 draft({ end_date: END });

@@ -1031,7 +1031,7 @@ export default function GuestsPage() {
   /**
    * Run a change that touches many guests. Publish skips the guest sync while
    * guests_synced is set, so unset it meanwhile: if the change stops halfway,
-   * the next Publish repairs the live list. Pass `fullSync` when `work` rewrites
+   * the next Publish repairs the live list. Pass `fullSync` when `work` checks
    * every live guest doc, so the list counts as synced even if it didn't before.
    */
   const bulkGuestChange = async (work: () => Promise<void>, fullSync = false) => {
@@ -1042,7 +1042,7 @@ export default function GuestsPage() {
     if (fullSync || live.syncMark === mark) await updateCustomer(selectedCustomerId, { guests_synced: mark });
   };
 
-  /** Rewrite every live guest doc from the private list (RSVPs are kept). */
+  /** Repair every live guest doc that differs from the private list (RSVPs are kept). */
   const handleResync = async () => {
     const slug = wedding?.slug?.trim();
     if (!selectedCustomerId || !slug) return;

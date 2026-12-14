@@ -2,10 +2,11 @@
 
 import { oneLine } from "@/lib/utils";
 import { useState, useEffect, useCallback, useRef } from "react";
-import { doc, getDoc, setDoc, deleteField } from "firebase/firestore";
+import { doc, getDoc, setDoc, runTransaction, type DocumentSnapshot } from "firebase/firestore";
+import { changedFields } from "@/lib/changedFields";
 import { publishGuestList, expiryStamp, guestsSyncMark } from "@/lib/guestService";
 import { endOfDay } from "@/lib/expiry";
-import { saveReport, countGuests } from "@/lib/reportService";
+import { saveReportChanges, countGuests } from "@/lib/reportService";
 import { db } from "@/lib/firebase";
 import { WeddingData, WeddingEvent, CustomTextSection } from "@/lib/types";
 import { upsertUserProfile } from "@/lib/userService";
@@ -324,11 +325,11 @@ export function useInvitationStore(customerId: string | null) {
   }, [saveToFirestore]);
 
   /**
-   * publishInvitation — copies the current draft to the public `weddings/{slug}` collection.
-   * Sets published_at and owner_uid so the public URL resolves correctly.
-   * Returns { success, error }.
+   * publishInvitation — brings the public `weddings/{slug}` doc, its archive, the guest
+   * list and the report in line with the draft, writing only what differs from what is live.
+   * Returns { success, error }; `changed` is false when everything was already live.
    */
-  const publishInvitation = useCallback(async (): Promise<{ success: boolean; error?: string; slug?: string }> => {
+  const publishInvitation = useCallback(async (): Promise<{ success: boolean; error?: string; slug?: string; changed?: boolean }> => {
     if (!customerId || !wedding) return { success: false, error: "Not authenticated" };
     if (!wedding.slug?.trim()) return { success: false, error: "Please set an invitation slug (URL path) before publishing." };
     // A save still waiting on the timer would later overwrite the draft without published_at.
@@ -354,70 +355,81 @@ export function useInvitationStore(customerId: string | null) {
         return { success: false, error: "Wedding end date is in the past. Set a future date before publishing." };
       }
 
-      // Slug collision guard: do not allow publishing over another customer's
-      // live invitation — or over their permanent archive, which outlives it.
       const publicRef = doc(db, "weddings", normalizedSlug);
       const archiveRef = doc(db, "wedding_archives", normalizedSlug);
-      for (const ref of [publicRef, archiveRef]) {
-        const existingSnap = await getDoc(ref);
-        if (!existingSnap.exists()) continue;
-        const existingData = existingSnap.data() as Partial<WeddingData>;
-        const existingOwnerUid = existingData.owner_uid;
-        const sameWedding = existingData.wedding_id === wedding.wedding_id;
-        const sameOwner = existingOwnerUid === customerId;
-        // Block if a DIFFERENT customer owns this slug, OR the wedding_id changed
-        // (stricter than the previous && which allowed edge-case overwrites)
-        if (!sameOwner || !sameWedding) {
-          return { success: false, error: "This URL slug is already in use. Please choose another slug." };
-        }
-      }
-
-      // Build the public document: owner_uid now stores the customer_id
-      // (required for Firestore rules to validate ownership on future updates).
-      const publishedData: WeddingData = {
-        ...wedding,
-        slug: normalizedSlug,
-        owner_uid: customerId,
-        published_at: new Date().toISOString(),
-      };
-
-      // Permanent copy served once the live docs expire or the admin deletes
-      // them: no expire_at, no guests, and RSVP off (no guest to RSVP as).
-      await setDoc(archiveRef, { ...publishedData, rsvp_enabled: false });
-
-      // Write public wedding doc
-      await setDoc(publicRef, { ...publishedData, ...expiryStamp(wedding.end_date) });
-
-      // Also update the draft with published_at so UI knows it's live
       const draftRef = doc(db, "customers", customerId, "invitation", "draft");
-      await setDoc(draftRef, { published_at: publishedData.published_at, slug: normalizedSlug }, { merge: true });
-
-      // Update local state
-      setWedding((prev) => prev ? { ...prev, published_at: publishedData.published_at, slug: normalizedSlug } : prev);
-
-      // The live guest docs depend only on the slug, the end date and the guest
-      // list, and guest changes go live on their own. So if nothing moved since
-      // the last full sync, skip it (2 reads per guest).
       const customerRef = doc(db, "customers", customerId);
       const syncMark = guestsSyncMark(normalizedSlug, wedding.end_date);
-      const syncGuests = (await getDoc(customerRef)).data()?.guests_synced !== syncMark;
 
-      // Update customers/{customerId} with the active slug
-      // A republish after "Delete data" makes the customer live again.
-      await setDoc(customerRef, {
-        invitation_slug: normalizedSlug,
-        end_date: wedding.end_date?.trim() ?? "",
-        deletion: deleteField(),
-        // Unset until the sync below is done: if it fails halfway, the next Publish repeats it.
-        ...(syncGuests && { guests_synced: "" }),
-      }, { merge: true });
+      // Compare with what is live and write only the fields that differ. One
+      // transaction: the docs are read from the server (never the browser cache)
+      // and all saved or none. It may run more than once, so no side effects in it.
+      const result = await runTransaction(db, async (tx) => {
+        const [publicSnap, archiveSnap, customerSnap] = await Promise.all([tx.get(publicRef), tx.get(archiveRef), tx.get(customerRef)]);
+
+        // Slug collision guard: do not allow publishing over another customer's
+        // live invitation — or over their permanent archive, which outlives it.
+        // Blocks if a DIFFERENT customer owns this slug, OR the wedding_id changed.
+        for (const snap of [publicSnap, archiveSnap]) {
+          const existing = snap.data() as Partial<WeddingData> | undefined;
+          if (existing && (existing.owner_uid !== customerId || existing.wedding_id !== wedding.wedding_id)) return null;
+        }
+
+        let wrote = false;
+        const save = (snap: DocumentSnapshot, changes: Record<string, unknown>) => {
+          if (Object.keys(changes).length === 0) return;
+          wrote = true;
+          if (snap.exists()) tx.update(snap.ref, changes);
+          else tx.set(snap.ref, changes);
+        };
+
+        // owner_uid stores the customer_id (see the collision guard above).
+        // The publish date moves only along with a real change, so it is compared as equal.
+        const now = new Date().toISOString();
+        const saveInvite = (snap: DocumentSnapshot, extra: object) => {
+          const live = snap.data();
+          const changes = changedFields(live, { ...wedding, slug: normalizedSlug, owner_uid: customerId, published_at: live?.published_at, ...extra });
+          save(snap, Object.keys(changes).length ? { ...changes, published_at: now } : changes);
+        };
+        // Permanent copy served once the live docs expire or the admin deletes
+        // them: no expire_at, no guests, and RSVP off (no guest to RSVP as).
+        saveInvite(archiveSnap, { rsvp_enabled: false });
+        saveInvite(publicSnap, expiryStamp(wedding.end_date));
+        const publishedAt: string = wrote ? now : publicSnap.data()?.published_at ?? now;
+
+        // The draft carries published_at too, so the UI knows it's live.
+        if (wedding.published_at !== publishedAt || wedding.slug !== normalizedSlug) {
+          tx.set(draftRef, { published_at: publishedAt, slug: normalizedSlug }, { merge: true });
+        }
+
+        // The live guest docs depend only on the slug, the end date and the guest
+        // list, and guest changes go live on their own. So if nothing moved since
+        // the last full sync, skip it (2 reads per guest).
+        const customer = customerSnap.data();
+        const syncGuests = customer?.guests_synced !== syncMark;
+        save(customerSnap, changedFields(customer, {
+          ...customer,
+          invitation_slug: normalizedSlug,
+          end_date: wedding.end_date?.trim() ?? "",
+          // A republish after "Delete data" makes the customer live again.
+          deletion: undefined,
+          // Unset until the sync below is done: if it fails halfway, the next Publish repeats it.
+          ...(syncGuests && { guests_synced: "" }),
+        }));
+
+        return { publishedAt, syncGuests, wrote };
+      });
+      if (!result) return { success: false, error: "This URL slug is already in use. Please choose another slug." };
+
+      // Update local state
+      setWedding((prev) => prev ? { ...prev, published_at: result.publishedAt, slug: normalizedSlug } : prev);
 
       // Sync private guest list to public weddings/{slug}/guests/ collection
-      const guests = syncGuests && await publishGuestList(customerId, normalizedSlug, wedding.end_date);
+      const guests = result.syncGuests && await publishGuestList(customerId, normalizedSlug, wedding.end_date);
 
       // (Re)create the consolidated report. Counted from scratch when the guests
       // were just synced; otherwise its counters stay as they are.
-      await saveReport(normalizedSlug, {
+      const reportChanged = await saveReportChanges(normalizedSlug, {
         customer_id: customerId,
         created_by: getAuth().currentUser?.uid ?? "",
         bride_name: oneLine(wedding.couple.bride),
@@ -437,7 +449,7 @@ export function useInvitationStore(customerId: string | null) {
       });
       if (guests) await setDoc(customerRef, { guests_synced: syncMark }, { merge: true });
 
-      return { success: true, slug: normalizedSlug };
+      return { success: true, slug: normalizedSlug, changed: result.wrote || !!guests || reportChanged };
     } catch (e) {
       console.error("Publish failed", e);
       return { success: false, error: "Failed to publish. Please try again." };

@@ -364,16 +364,18 @@ Non-admins get no customers (the rules deny them), so the dashboard is effective
 ### 9.3 Publish (`publishInvitation`)
 1. Flush the pending save.
 2. Validate: the slug is set, sanitizes to something non-empty, and isn't `report`. `end_date` is a real DD/MM/YYYY date and not in the past.
-3. **Slug collision guard:** if `weddings/{slug}` or `wedding_archives/{slug}` exists with a different `owner_uid` or `wedding_id`, refuse.
-4. Write `wedding_archives/{slug}` = draft + `rsvp_enabled: false` (no expiry).
-5. Write `weddings/{slug}` = draft + `owner_uid`, `published_at`, `expire_at`.
-6. Merge `published_at`, `slug` into the draft.
-7. Merge `invitation_slug`, `end_date` into `customers/{id}`, and **clear `deletion`** (a republish revives the customer).
+3. **One transaction** reads `weddings/{slug}`, `wedding_archives/{slug}` and `customers/{id}` from the server, then writes **only the top-level fields that differ** (`changedFields()` in `src/lib/changedFields.ts`). A doc that already matches is not written. All saved or none.
+4. **Slug collision guard:** if either invite doc exists with a different `owner_uid` or `wedding_id`, refuse.
+5. Wanted state of `wedding_archives/{slug}` = draft + `rsvp_enabled: false` (no expiry). Of `weddings/{slug}` = draft + `owner_uid`, `expire_at`. `published_at` moves only together with a real change.
+6. Merge `published_at`, `slug` into the draft, if they moved.
+7. `customers/{id}`: `invitation_slug`, `end_date`, and **clear `deletion`** (a republish revives the customer).
 8. **Guest sync, only if needed.** Compare `customers/{id}.guests_synced` with `guestsSyncMark(slug, end_date)`:
    - **Same:** nothing to do. The live guest docs depend only on the slug, the end date and the guest list, and guest changes go live on their own. **0 guest reads.**
    - **Different or missing** (first publish, new slug, new end date, after Delete data, after an interrupted bulk change): set `guests_synced: ""`, then `publishGuestList()` mirrors private guests to public (below). About 2 reads per guest.
-9. `saveReport()`: `event_list` names captured and `final: false`. Counts are rewritten from the guests step 8 just synced. If step 8 was skipped, the stored counts stay.
-10. If step 8 synced, set `guests_synced` to the new mark. This is last, so a publish that fails halfway is repeated in full next time.
+9. `saveReportChanges()` (1 read, writes only what differs): `event_list` names captured and `final: false`. Counts are rewritten from the guests step 8 just synced. If step 8 was skipped, the stored counts stay.
+10. If step 8 synced, set `guests_synced` to the new mark. This is last, so a publish that fails halfway compares every guest again next time and sends what is missing.
+
+The editor says "Already up to date" when nothing was written. `events` is one list in the doc, so editing one event sends the whole list.
 
 ### 9.4 Guest list sync (private ⇄ public)
 
@@ -385,7 +387,7 @@ Non-admins get no customers (the rules deny them), so the dashboard is effective
 | Clear all | `clearGuests` (chunked) | public cleared too | `saveReport(zeros)` |
 | Import, **append** | `importGuests` (new slugs avoid taken ones) | `addGuestsToPublic` (new guests only) | `saveReport(countGuests(all))` |
 | Import, **replace** | `clearGuests` + `importGuests` | public cleared too, then `addGuestsToPublic` | `saveReport(countGuests(imported))` |
-| Publish | (back-fills missing `guest_slug`/`link_key`) | `publishGuestList`: upsert wanted docs, delete unwanted ones, **keep RSVPs**. Skipped when `guests_synced` still matches (§9.3) | recount from the synced guests, or unchanged if skipped |
+| Publish | (back-fills missing `guest_slug`/`link_key`) | `publishGuestList`: add missing docs, send only the changed fields of the others, delete unwanted ones, **keep RSVPs**. Skipped when `guests_synced` still matches (§9.3) | recount from the synced guests, or unchanged if skipped |
 | **Re-sync guests** (button) | (same back-fill) | `publishGuestList`, always | `saveReport(countGuests(synced))` |
 
 **`customers/{id}.guests_synced`** is the mark that lets Publish skip the guest sync. Its value is `v1|{slug}|{expiry ISO}`.
@@ -492,7 +494,7 @@ All twelve share: `TemplateAmbientBackground` (petals / lights / rice & roses / 
 - **Seat cells:** `Family` → 4 · a number → exact · `Y/Yes/x/✓/true` → 1 · `N/No/-/blank/0` → not invited.
 - Download sample sheet `Invite-Format.xlsx`.
 - **Export links (.xlsx):** your imported sheet's columns + `Invite Link` + `RSVP` at the end. Available once published.
-- **Re-sync guests:** rewrites every live guest link from the private list and keeps RSVPs. A repair button for when a guest's link shows old details. Disabled when the slug or end date has unpublished changes, because Publish then syncs everyone itself.
+- **Re-sync guests:** compares every live guest link with the private list, repairs the ones that differ and keeps RSVPs. A repair button for when a guest's link shows old details. Disabled when the slug or end date has unpublished changes, because Publish then syncs everyone itself.
 - Per-guest: personal link (copy), **WhatsApp send** (`wa.me/{phone}?text=…`), edit (name, phone, seats per event 0–20, personal note), delete.
 - `.xlsx` is read in the browser with **no dependency** (`xlsxToCsv.ts` unzips with `DecompressionStream` + `DOMParser`). It uses the "Guest List" tab, else the first sheet.
 
@@ -523,6 +525,7 @@ Covered in §9.3, §9.5 and `../INVITE_EXPIRY_AND_REPORTS.md`. Past the end date
 | Only answered RSVPs are read | `answeredGuestsQuery` (Guest List, Insights → Refresh, Delete data) | 1 read per guest + 1 per answer, instead of 2 per guest |
 | Dashboard browser cache | `firebase.ts` (`persistentLocalCache`, multi-tab) | Reopening a page within 30 min reads only changed docs. After 30 min Firestore bills it as new |
 | Publish skips unchanged guests | `guests_synced` (§9.4) | 0 guest reads for a design-only publish |
+| Publish writes only what changed | `changedFields` (§9.3) | 0 writes when nothing changed; a guest doc is written only if it differs |
 | Leads pagination | `/dashboard/leads` | 51 reads instead of up to 300 |
 | Cloudinary presets | `cloudinary.ts` | `f_auto,q_auto,dpr_auto,c_limit`: hero 1600, card 800, logo 400, particle 200; video `f_auto,q_auto` |
 | WebP static assets | `public/` (v1.6) | |
@@ -539,7 +542,7 @@ Covered in §9.3, §9.5 and `../INVITE_EXPIRY_AND_REPORTS.md`. Past the end date
 | `scripts/check-invitation-sheet.mjs` | `node scripts/check-invitation-sheet.mjs` | Form parsing against the fixture |
 | `scripts/check-xlsx-writer.mjs` | `node scripts/check-xlsx-writer.mjs` | Zip structure + CRCs as the app's reader walks them, XML escaping, header style |
 | `scripts/check-guest-export.mjs` | `node scripts/check-guest-export.mjs` | Export columns: imported order kept, live name/seats, manual guests, re-import doesn't duplicate links |
-| `scripts/check-dashboard-reads.mjs` | `node scripts/check-dashboard-reads.mjs` | Runs the real publish, guest-edit and report code on an in-memory Firestore (`fixtures/fake-firestore.mjs`) that counts reads: when Publish may skip the guest sync, RSVPs kept, interrupted syncs repeated, phone numbers never public |
+| `scripts/check-dashboard-reads.mjs` | `node scripts/check-dashboard-reads.mjs` | Runs the real publish, guest-edit and report code on an in-memory Firestore (`fixtures/fake-firestore.mjs`) that counts reads and writes: which fields Publish sends, when it may skip the guest sync, RSVPs kept, interrupted syncs repeated, phone numbers never public |
 | `scripts/check-template-events.mjs` | `node scripts/check-template-events.mjs` | Painted templates: which events a guest sees, grouping, countdown date parsing, event emblems |
 | `scripts/check-invitation-text.mjs` | `node scripts/check-invitation-text.mjs` | Text editing in the preview: every field reads back what was typed, edits reach only the right event or card, every `data-adj` key is mapped |
 | `scripts/check-layout-adjust.mjs` | `node scripts/check-layout-adjust.mjs` | Move & resize: device inheritance, reset, per-template layouts, event card length, the generated CSS, bad values kept out of it |
@@ -554,6 +557,16 @@ There is no unit-test framework. The rules have no automated tests.
 ---
 
 ## 13. Change log
+
+### Unreleased (2026-12-15): Publish sends only what changed
+- **What changed:** Publish compares the draft with the live docs and writes only the fields that were added, changed or removed. Re-sync guests does the same per guest. If nothing differs, the editor says "Already up to date".
+- **350 guests, counted by the self-check's fake Firestore** (before → now, writes): nothing changed 5 → 0; one text changed 6 → 4 (draft save included); re-sync with nothing to repair 350 → 0; new end date 357 → 356, but each guest update holds only `expire_at`. One extra read per Publish (the report).
+- **Fixed:** an RSVP sent while Publish was syncing guests could be overwritten.
+- **Fixed:** the live invite, archive, draft and customer are now saved in one transaction, so a failed Publish can't leave them different from each other.
+- **"Last live"** in the editor is now the last Publish that changed the invite.
+- **Files:** new `src/lib/changedFields.ts`. Changed `useInvitationStore.ts`, `guestService.ts`, `reportService.ts`, `InvitationEditor.tsx`, `scripts/check-dashboard-reads.mjs`, `scripts/fixtures/fake-firestore.mjs`.
+- **Rules changed?** No. **Env vars added?** None. **Data migration / republish needed?** No.
+- **Not tested:** signed in against the live project.
 
 ### Unreleased (2026-12-15): phones show the same layout as the preview
 - **What changed:** an adjusted invite no longer overlaps on a real phone when it looked right in the preview.

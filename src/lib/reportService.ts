@@ -11,9 +11,10 @@
  * leaves them alone when it doesn't. deleteCustomerData() freezes it (`final`) before the
  * guest data goes; firestore.rules then rejects further changes.
  */
-import { doc, setDoc, updateDoc, getDocsFromServer, deleteDoc, increment, onSnapshot, FieldValue, Unsubscribe } from "firebase/firestore";
+import { doc, setDoc, updateDoc, getDocFromServer, getDocsFromServer, deleteDoc, increment, onSnapshot, FieldValue, Unsubscribe } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Customer, Guest, WeddingReport } from "@/lib/types";
+import { changedFields } from "@/lib/changedFields";
 import { updateCustomer } from "@/lib/customerService";
 import { answeredGuestsQuery, clearGuests, guestCollectionPath, rsvpsByGuestId } from "@/lib/guestService";
 
@@ -55,6 +56,15 @@ export function countGuests(guests: Pick<Guest, "rsvp_status" | "event_seats">[]
 export async function saveReport(slug: string, fields: Partial<WeddingReport>): Promise<void> {
   const data = { ...fields, slug, updated_at: new Date().toISOString() };
   await setDoc(reportRef(slug), data, { mergeFields: Object.keys(data) });
+}
+
+/** saveReport() for Publish: writes only the fields that differ from the stored report. Returns whether any did. */
+export async function saveReportChanges(slug: string, fields: Partial<WeddingReport>): Promise<boolean> {
+  const stored = (await getDocFromServer(reportRef(slug))).data();
+  const changes = changedFields(stored, { ...stored, ...fields });
+  if (Object.keys(changes).length === 0) return false;
+  await saveReport(slug, changes);
+  return true;
 }
 
 /**

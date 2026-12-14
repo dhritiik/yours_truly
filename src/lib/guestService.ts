@@ -39,6 +39,7 @@ import {
 import { db } from "@/lib/firebase";
 import type { Guest } from "@/lib/types";
 import { endOfDay } from "@/lib/expiry";
+import { changedFields } from "@/lib/changedFields";
 
 /**
  * `expire_at` for public docs, from the wedding's "DD/MM/YYYY" end date.
@@ -368,6 +369,8 @@ export async function addGuestsToPublic(slug: string, guests: Guest[], endDate?:
  * 2. No destructive delete: only removes public guests deleted from private.
  * 3. Chunked batches: handles 500+ guests safely.
  * 4. Privacy: phone_number is stripped from every public write.
+ * 5. Incremental: a live doc gets only its changed fields, or no write at all.
+ *    So an RSVP that arrives during the sync is not overwritten.
  *
  * Reads the server, never the browser cache: a stale list would delete live guests.
  * Costs 2 reads per guest. Call on: a Publish whose guestsSyncMark() changed, or
@@ -425,9 +428,14 @@ export async function publishGuestList(uid: string, slug: string, endDate?: stri
     if (!wanted.has(d.id)) allOps.push((batch) => batch.delete(d.ref));
   });
 
-  // Step 3: upsert every wanted public doc.
+  // Step 3: add the missing public docs, and update the ones that differ.
+  const liveDocs = new Map(publicSnap.docs.map((d) => [d.id, d.data()]));
   wanted.forEach((data, id) => {
-    allOps.push((batch) => batch.set(publicGuestPath(slug, id), { ...data, ...expiryStamp(endDate) }));
+    const live = liveDocs.get(id);
+    const changes = changedFields(live, { ...data, ...expiryStamp(endDate) });
+    if (Object.keys(changes).length === 0) return;
+    const ref = publicGuestPath(slug, id);
+    allOps.push((batch) => (live ? batch.update(ref, changes) : batch.set(ref, changes)));
   });
 
   await commitInChunks(allOps);
