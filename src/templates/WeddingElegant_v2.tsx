@@ -454,7 +454,7 @@ export default function WeddingElegantTemplate({ wedding, guest, skipEnvelope = 
         )}
         
         {/* Hero Section */}
-        <section className="relative min-h-screen flex flex-col items-center justify-center pb-20 md:pb-24 pt-10">
+        <section className="relative min-h-[var(--screen-h,100vh)] flex flex-col items-center justify-center pb-20 md:pb-24 pt-10">
           <div className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-70" style={{ backgroundImage: `url(${heroImg})` }}></div>
           
           <motion.div

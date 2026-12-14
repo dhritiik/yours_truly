@@ -26,12 +26,12 @@
 @keyframes breathe { 50% { transform: scale(1.06); } }
 
 /* ── Hero ── */
-.hero { position: relative; min-height: 100cqh; display: flex; flex-direction: column; align-items: center; justify-content: space-between; overflow: hidden; text-align: center; padding: clamp(40px, 9cqh, 110px) 20px 20px; }
+.hero { position: relative; min-height: calc(100 * var(--cqh, 1cqh)); display: flex; flex-direction: column; align-items: center; justify-content: space-between; overflow: hidden; text-align: center; padding: clamp(40px, calc(9 * var(--cqh, 1cqh)), 110px) 20px 20px; }
 .heroArt { position: absolute; inset: 0; background: var(--hero-m) 50% 80% / cover; }
 .photo .heroArt::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#faf4e6f2, #faf4e6db 36%, #faf4e600 62%); }
 .heroText { position: relative; z-index: 2; max-width: 94cqw; }
-.heroText p { font-size: clamp(1.05rem, 2.3cqh, 1.35rem); text-wrap: balance; text-shadow: 0 0 10px #faf4e6, 0 0 4px #faf4e6; }
-.heroNames { color: #8a4542; font-size: clamp(1.6rem, min(15cqw, 7.4cqh, calc(130cqw / var(--len))), 6rem); margin: .06em 0 .12em; }
+.heroText p { font-size: clamp(1.05rem, calc(2.3 * var(--cqh, 1cqh)), 1.35rem); text-wrap: balance; text-shadow: 0 0 10px #faf4e6, 0 0 4px #faf4e6; }
+.heroNames { color: #8a4542; font-size: clamp(1.6rem, min(15cqw, calc(7.4 * var(--cqh, 1cqh)), calc(130cqw / var(--len))), 6rem); margin: .06em 0 .12em; }
 .heroNames span { display: block; }
 .heroFoot { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .heroGuest { background: #fdf8ecf5; border: 2px solid #d9a343; border-radius: 26px; padding: 8px 28px 10px; max-width: 86cqw; box-shadow: 0 8px 26px #5b3a3050; line-height: 1.25; overflow-wrap: anywhere; }
@@ -103,7 +103,7 @@
 .button:hover { background: #ffe3a6; }
 
 @container (min-aspect-ratio: 1/1) {
-  .hero { padding-top: clamp(24px, 7cqh, 80px); }
+  .hero { padding-top: clamp(24px, calc(7 * var(--cqh, 1cqh)), 80px); }
   .heroArt { background: var(--hero-d) 50% 80% / cover; }
   .night { aspect-ratio: 16 / 9; background-image: var(--dark-d); }
   .lights { background-image: var(--lit-d); }
@@ -114,7 +114,7 @@
   .heroArt { background-position: 50% 0; }
 }
 @container (min-width: 560px) {
-  .heroNames { font-size: clamp(2rem, min(8cqw, 11cqh, calc(115cqw / var(--both))), 5.6rem); }
+  .heroNames { font-size: clamp(2rem, min(8cqw, calc(11 * var(--cqh, 1cqh)), calc(115cqw / var(--both))), 5.6rem); }
   .heroNames span { display: inline; }
 }
 @container (min-width: 760px) {

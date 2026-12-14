@@ -26,16 +26,16 @@
 @keyframes glow { 0% { box-shadow: 0 0 0 0 #0f5f6699; } 100% { box-shadow: 0 0 0 18px #0f5f6600; } }
 
 /* ── Hero: text in the sky, the drive kept clear for the car ── */
-.hero { position: relative; min-height: 100cqh; display: flex; flex-direction: column; align-items: center; justify-content: space-between; overflow: hidden; text-align: center; padding: clamp(14px, 3cqh, 36px) 20px 14px; color: #3c1420; }
+.hero { position: relative; min-height: calc(100 * var(--cqh, 1cqh)); display: flex; flex-direction: column; align-items: center; justify-content: space-between; overflow: hidden; text-align: center; padding: clamp(14px, calc(3 * var(--cqh, 1cqh)), 36px) 20px 14px; color: #3c1420; }
 .heroArt { position: absolute; inset: 0; background: radial-gradient(90% 34% at 50% 20%, #fff8e6b3, #fff8e600), var(--hero-m) center / cover; }
 .photo .heroArt::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#fdf1daf2, #fdf1dad9 36%, #fdf1da00 62%); }
 .heroText { position: relative; max-width: 94cqw; }
-.crest { width: clamp(52px, 9cqh, 120px); height: clamp(52px, 9cqh, 120px); object-fit: contain; margin: 0 auto 2px; }
-.heroText p { text-wrap: balance; font-size: clamp(1rem, 2.1cqh, 1.35rem); line-height: 1.35; font-weight: 600; }
-.heroNames { color: var(--rb-ruby); font-size: clamp(1.6rem, min(15cqw, 7cqh, calc(135cqw / var(--len))), 6rem); margin: .04em 0 .1em; }
+.crest { width: clamp(52px, calc(9 * var(--cqh, 1cqh)), 120px); height: clamp(52px, calc(9 * var(--cqh, 1cqh)), 120px); object-fit: contain; margin: 0 auto 2px; }
+.heroText p { text-wrap: balance; font-size: clamp(1rem, calc(2.1 * var(--cqh, 1cqh)), 1.35rem); line-height: 1.35; font-weight: 600; }
+.heroNames { color: var(--rb-ruby); font-size: clamp(1.6rem, min(15cqw, calc(7 * var(--cqh, 1cqh)), calc(135cqw / var(--len))), 6rem); margin: .04em 0 .1em; }
 .heroNames span { display: block; }
 .heroNames em { font-style: normal; color: #a86a12; }
-.heroText .heroGuest { display: inline-block; margin-top: 1.2cqh; background: var(--rb-cream); border: 2px solid var(--rb-gold); border-radius: 6px; padding: 5px 20px 6px; max-width: 86cqw; box-shadow: 0 6px 20px #43211c33; font-weight: 400; overflow-wrap: anywhere; }
+.heroText .heroGuest { display: inline-block; margin-top: calc(1.2 * var(--cqh, 1cqh)); background: var(--rb-cream); border: 2px solid var(--rb-gold); border-radius: 6px; padding: 5px 20px 6px; max-width: 86cqw; box-shadow: 0 6px 20px #43211c33; font-weight: 400; overflow-wrap: anywhere; }
 .heroGuest strong { font-weight: 600; color: var(--rb-ruby); }
 .scrollCue { position: relative; display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; background: #fdf1dae6; color: var(--rb-ruby); }
 .scrollCue svg { animation: nudge 2s ease-in-out infinite; }
@@ -111,13 +111,13 @@
 @container (min-aspect-ratio: 1/1) and (max-height: 500px) { /* phone held sideways */
   .heroArt { background-position: 50% 0; }
 }
-@container (max-height: 600px) { .hero .crest { display: none; } }
+@container (max-height: 600px) { .hero .crest { display: var(--crest, none); } }
 @container (min-width: 560px) {
-  .heroNames { font-size: clamp(2rem, min(9cqw, 10cqh, calc(150cqw / var(--both))), 6rem); }
+  .heroNames { font-size: clamp(2rem, min(9cqw, calc(10 * var(--cqh, 1cqh)), calc(150cqw / var(--both))), 6rem); }
   .heroNames span { display: inline; }
 }
-@container (min-aspect-ratio: 13/20) and (max-aspect-ratio: 1/1) { /* tablet upright: the painting is cropped, so the arrow moves off the car into the sky */
-  .hero { justify-content: flex-start; gap: 2cqh; }
+@container (min-aspect-ratio: 13/20) and (max-aspect-ratio: 1/1) and (min-width: 560px) { /* tablet upright: the painting is cropped, so the arrow moves off the car into the sky */
+  .hero { justify-content: flex-start; gap: calc(2 * var(--cqh, 1cqh)); }
 }
 @container (min-width: 760px) { /* road down the middle, scrolls on alternate sides */
   .route { --road-w: clamp(100px, 13cqw, 160px); gap: 130px; }

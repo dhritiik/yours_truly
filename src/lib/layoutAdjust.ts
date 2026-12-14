@@ -15,6 +15,23 @@ export const DEVICES: { id: LayoutDevice; label: string; width: number; height: 
   { id: "desktop", label: "Desktop", width: 1280, height: 800, min: 1024 },
 ];
 
+/**
+ * Makes a phone lay the invite out on the preview's phone screen, so what was placed there cannot collide elsewhere.
+ * The width comes from phoneViewport(). The height (first section, and what it sizes by height) is fixed only once
+ * something was adjusted for phones: an untouched design still fits each phone's own height.
+ * Scrollbars are hidden because a phone's take no room, while the preview's made the page 6px narrower.
+ */
+export function screenCss(layout: InvitationLayout | undefined, template: TemplateId): string {
+  const { height } = DEVICES[0];
+  return "@media (max-width:1023px){*{scrollbar-width:none}::-webkit-scrollbar{display:none}}"
+    + (Object.keys(layout?.[template]?.phone ?? {}).length
+      ? `@media (max-width:767px) and (orientation:portrait){:root{--cqh:${height / 100}px;--screen-h:${height}px;--crest:block}}` : "");
+}
+
+/** Content of the viewport meta tag: an upright phone is as wide as the preview's and scaled to fit; everything else is as it was. */
+export const phoneViewport = (shortSide: number, portrait: boolean) =>
+  portrait && shortSide < DEVICES[1].min ? `width=${DEVICES[0].width}` : "width=device-width, initial-scale=1";
+
 export const MIN_SIZE = 0.3, MAX_SIZE = 3, MAX_MOVE = 200, MAX_LAYER = 15;
 const NONE: LayoutAdjustment = { x: 0, y: 0, s: 1 };
 

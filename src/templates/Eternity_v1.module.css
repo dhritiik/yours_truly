@@ -25,11 +25,11 @@
 .tap { font-size: 1.08rem; font-weight: 500; padding: 14px 34px; border-radius: 3px; background: #f3ece6; color: #3d0a14; }
 
 /* ── Hero ── */
-.hero { position: relative; min-height: 100cqh; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; color: #f6efe9; }
+.hero { position: relative; min-height: calc(100 * var(--cqh, 1cqh)); display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; color: #f6efe9; }
 .heroArt { position: absolute; inset: 0; background: var(--hero-m) 50% 0 / cover; }
 .heroArt::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#1c030800 46%, #1c0308d0 86%); }
 .heroText { position: relative; z-index: 2; padding: 0 24px 30px; }
-.heroNames { font-size: clamp(1.5rem, min(21cqw, 12cqh, calc(148cqw / var(--len))), 11rem); margin: .1em 0 .22em -.03em; line-height: .96; }
+.heroNames { font-size: clamp(1.5rem, min(21cqw, calc(12 * var(--cqh, 1cqh)), calc(148cqw / var(--len))), 11rem); margin: .1em 0 .22em -.03em; line-height: .96; }
 .mask { display: block; overflow: hidden; padding: .04em 0 .12em; margin-bottom: -.12em; }
 .mask > span { display: block; }
 .heroFoot { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-top: 22px; padding-top: 18px; border-top: 1px solid #f6efe940; }
@@ -106,8 +106,8 @@
 @container (min-aspect-ratio: 1/1) {
   .heroArt { background: var(--hero-d) 70% 40% / cover; }
   .heroArt::after { background: linear-gradient(90deg, #1c0308b3, #1c030800 62%); }
-  .heroText { padding: 0 clamp(24px, 5cqw, 90px) clamp(16px, 5cqh, 54px); }
-  .heroNames { font-size: clamp(2rem, min(13cqw, 21cqh, calc(84cqw / var(--len))), 13rem); }
+  .heroText { padding: 0 clamp(24px, 5cqw, 90px) clamp(16px, calc(5 * var(--cqh, 1cqh)), 54px); }
+  .heroNames { font-size: clamp(2rem, min(13cqw, calc(21 * var(--cqh, 1cqh)), calc(84cqw / var(--len))), 13rem); }
 }
 @container (min-aspect-ratio: 1/1) and (max-height: 500px) { /* phone held sideways */
   .heroFoot { margin-top: 10px; padding-top: 10px; }

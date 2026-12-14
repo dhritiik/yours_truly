@@ -25,12 +25,12 @@
 @keyframes breathe { 50% { transform: scale(1.06); } }
 
 /* ── Hero ── */
-.hero { position: relative; min-height: 100cqh; display: flex; flex-direction: column; align-items: center; justify-content: space-between; overflow: hidden; text-align: center; color: #fbf3d6; padding: clamp(64px, 15cqh, 170px) 20px 20px; }
+.hero { position: relative; min-height: calc(100 * var(--cqh, 1cqh)); display: flex; flex-direction: column; align-items: center; justify-content: space-between; overflow: hidden; text-align: center; color: #fbf3d6; padding: clamp(64px, calc(15 * var(--cqh, 1cqh)), 170px) 20px 20px; }
 .heroArt { position: absolute; inset: 0; background: var(--hero-m) 50% 60% / cover; }
 .photo .heroArt::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0a2742f0, #0a2742cc 36%, #0a274200 64%); }
 .heroText { position: relative; z-index: 2; max-width: 94cqw; text-shadow: 0 2px 14px #05202ecc; }
-.heroText p { font-size: clamp(1.15rem, 2.5cqh, 1.45rem); text-wrap: balance; }
-.heroNames { color: #ffe3a0; font-size: clamp(1.8rem, min(18cqw, 9cqh, calc(150cqw / var(--len))), 7rem); line-height: 1; margin: .1em 0 .16em; }
+.heroText p { font-size: clamp(1.15rem, calc(2.5 * var(--cqh, 1cqh)), 1.45rem); text-wrap: balance; }
+.heroNames { color: #ffe3a0; font-size: clamp(1.8rem, min(18cqw, calc(9 * var(--cqh, 1cqh)), calc(150cqw / var(--len))), 7rem); line-height: 1; margin: .1em 0 .16em; }
 .heroNames span { display: block; }
 .heroFoot { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .heroGuest { background: #0c3548e8; border: 1px solid #f3cf7a99; border-radius: 999px; padding: 9px 28px 11px; max-width: 86cqw; line-height: 1.2; overflow-wrap: anywhere; }
@@ -101,7 +101,7 @@
 @keyframes float { from { opacity: 0; transform: translateY(0) rotate(-12deg) scale(.5); } 20% { opacity: 1; } to { opacity: 0; transform: translate(var(--x), -190px) rotate(24deg); } }
 
 @container (min-aspect-ratio: 1/1) {
-  .hero { padding-top: clamp(28px, 11cqh, 120px); }
+  .hero { padding-top: clamp(28px, calc(11 * var(--cqh, 1cqh)), 120px); }
   .heroArt { background: var(--hero-d) 50% 60% / cover; }
   .night { aspect-ratio: 16 / 9; background-image: var(--night-d); }
   .farewell { padding-bottom: 47cqw; }
@@ -110,7 +110,7 @@
   .hero { padding-top: 14px; }
 }
 @container (min-width: 560px) {
-  .heroNames { font-size: clamp(2.2rem, min(10cqw, 15cqh, calc(120cqw / var(--both))), 7rem); }
+  .heroNames { font-size: clamp(2.2rem, min(10cqw, calc(15 * var(--cqh, 1cqh)), calc(120cqw / var(--both))), 7rem); }
   .heroNames span { display: inline; }
 }
 @container (min-width: 760px) {
@@ -119,7 +119,7 @@
 }
 @container (min-aspect-ratio: 5/4) { /* the painted peacock fills the left third */
   .hero:not(.photo) .heroText { margin-left: 33cqw; max-width: 62cqw; }
-  .hero:not(.photo) .heroNames { font-size: clamp(1.8rem, min(7.6cqw, 15cqh, calc(112cqw / var(--both))), 7rem); }
+  .hero:not(.photo) .heroNames { font-size: clamp(1.8rem, min(7.6cqw, calc(15 * var(--cqh, 1cqh)), calc(112cqw / var(--both))), 7rem); }
 }
 @media (prefers-reduced-motion: reduce) {
   .drift, .flute .note { display: none; }

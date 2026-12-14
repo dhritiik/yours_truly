@@ -1,4 +1,4 @@
-import { layoutCss } from "@/lib/layoutAdjust";
+import { layoutCss, screenCss } from "@/lib/layoutAdjust";
 import { NAME_FONTS, textStyleCss } from "@/lib/textStyle";
 import type { WeddingData } from "@/lib/types";
 
@@ -9,7 +9,7 @@ export default function InvitationStyle({ wedding }: { wedding: WeddingData }) {
     <>
       {font && <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?family=${font.replaceAll(" ", "+")}&display=swap`} />}
       {/* pre-line: Enter in the dashboard = a new line on the invitation */}
-      <style>{":where([data-adj]){white-space:pre-line}" + layoutCss(wedding.layout, wedding.template_id) + textStyleCss(wedding)}</style>
+      <style>{":where([data-adj]){white-space:pre-line}" + screenCss(wedding.layout, wedding.template_id) + layoutCss(wedding.layout, wedding.template_id) + textStyleCss(wedding)}</style>
     </>
   );
 }

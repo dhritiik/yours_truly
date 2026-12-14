@@ -555,6 +555,14 @@ There is no unit-test framework. The rules have no automated tests.
 
 ## 13. Change log
 
+### Unreleased (2026-12-15): phones show the same layout as the preview
+- **What changed:** an adjusted invite no longer overlaps on a real phone when it looked right in the preview.
+- **Why:** the preview is a 390 × 844 screen. Real phones are 360–430 wide and, with browser bars, about 550–750 tall, so names wrapped differently and the first section's bottom slid up into what had been moved. The preview was also 6px narrower because of its scrollbar.
+- **How:** on upright phones `WeddingPage` sets the viewport meta to `width=390`, so the browser scales the preview's layout to the phone (`phoneViewport`). Once a template has any phone adjustment, `screenCss` also fixes the first section at 844px. Templates must size the first section with `calc(N * var(--cqh, 1cqh))` or `var(--screen-h, 100vh)`, never plain `cqh` / `vh`.
+- **Limit:** on an adjusted invite the bottom of the first section (often the guest's name) is below the fold on a short phone. Tablets and desktops still use their own real size.
+- **Files:** `src/lib/layoutAdjust.ts`, `InvitationStyle.tsx`, `WeddingPage.tsx`, all 12 templates, `scripts/check-layout-adjust.mjs`
+- **Rules changed?** no. **Data migration / republish needed?** no, only a deploy
+
 Newest first. Dates are commit dates (IST).
 
 ### [Unreleased]: working tree, not yet committed

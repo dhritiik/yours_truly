@@ -1,6 +1,6 @@
 // Self-check for src/lib/layoutAdjust.ts — run: node scripts/check-layout-adjust.mjs
 import assert from "node:assert/strict";
-import { cleanAdjustment, getAdjustment, layoutCss, setAdjustment, topLayer, unitPx } from "../src/lib/layoutAdjust.ts";
+import { cleanAdjustment, getAdjustment, layoutCss, phoneViewport, screenCss, setAdjustment, topLayer, unitPx } from "../src/lib/layoutAdjust.ts";
 
 const T = "RoseCourt_v1";
 const at = (l, d, t = T) => getAdjustment(l, t, d, "hero-logo");
@@ -42,3 +42,9 @@ c = setAdjustment(c, T, "desktop", "event-card", { x: 0, y: 0, s: 1, h: 0 });
 assert.match(layoutCss(c, T), /min-width:1024px\)\{\[data-adj="event-card"\]\{--more:calc\(min\(1vw, 4\.8px\)\*0\)/);
 assert.deepEqual([cleanAdjustment({ h: -5 }), cleanAdjustment({ h: 999 }).h], [{ x: 0, y: 0, s: 1 }, 200]);
 console.log("layout adjust ok");
+
+// Phones use the preview's screen: width always, height once something was adjusted for phones.
+assert.deepEqual([phoneViewport(360, true), phoneViewport(430, true)], ["width=390", "width=390"]);
+assert.deepEqual([phoneViewport(360, false), phoneViewport(820, true)], Array(2).fill("width=device-width, initial-scale=1"));
+assert.ok(screenCss(l, T).includes("--screen-h:844px"));
+assert.ok(!screenCss(l, "LotusLake_v1").includes("--screen-h"));

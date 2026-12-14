@@ -25,13 +25,13 @@
 @keyframes glow { 0% { box-shadow: 0 0 0 0 #f0b95ccc; } 100% { box-shadow: 0 0 0 22px #f0b95c00; } }
 
 /* ── Hero ── */
-.hero { position: relative; min-height: 100cqh; display: flex; flex-direction: column; align-items: center; justify-content: space-between; overflow: hidden; text-align: center; padding: clamp(20px, 5cqh, 56px) 20px 20px; }
+.hero { position: relative; min-height: calc(100 * var(--cqh, 1cqh)); display: flex; flex-direction: column; align-items: center; justify-content: space-between; overflow: hidden; text-align: center; padding: clamp(20px, calc(5 * var(--cqh, 1cqh)), 56px) 20px 20px; }
 .heroArt { position: absolute; inset: 0; background: var(--hero-m) 50% 42% / cover; }
 .photo .heroArt::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#fff3eaf2, #fff3eadb 36%, #fff3ea00 62%); }
 .heroText { position: relative; z-index: 2; max-width: 94cqw; }
-.crest { width: clamp(64px, 11cqh, 120px); height: clamp(64px, 11cqh, 120px); object-fit: contain; margin: 0 auto 6px; }
-.heroText p { text-wrap: balance; text-shadow: 0 0 10px #fff3ea, 0 0 4px #fff3ea; font-size: clamp(1.15rem, 2.6cqh, 1.5rem); }
-.heroNames { color: var(--ll-lotus); font-size: clamp(1.6rem, min(16cqw, 9cqh, calc(150cqw / var(--len))), 6.4rem); margin: .04em 0 .1em; }
+.crest { width: clamp(64px, calc(11 * var(--cqh, 1cqh)), 120px); height: clamp(64px, calc(11 * var(--cqh, 1cqh)), 120px); object-fit: contain; margin: 0 auto 6px; }
+.heroText p { text-wrap: balance; text-shadow: 0 0 10px #fff3ea, 0 0 4px #fff3ea; font-size: clamp(1.15rem, calc(2.6 * var(--cqh, 1cqh)), 1.5rem); }
+.heroNames { color: var(--ll-lotus); font-size: clamp(1.6rem, min(16cqw, calc(9 * var(--cqh, 1cqh)), calc(150cqw / var(--len))), 6.4rem); margin: .04em 0 .1em; }
 .heroNames span { display: block; }
 .heroNames em { font-style: italic; }
 .heroGuest { position: relative; z-index: 2; background: #fff8eef0; border-radius: 999px; padding: 10px 26px 12px; max-width: 86cqw; box-shadow: 0 8px 26px #174a4a40; line-height: 1.2; overflow-wrap: anywhere; }
@@ -106,7 +106,7 @@
   .hero .crest { display: none; }
 }
 @container (min-width: 560px) {
-  .heroNames { font-size: clamp(2.6rem, min(9cqw, 11.5cqh, calc(150cqw / var(--both))), 6.4rem); }
+  .heroNames { font-size: clamp(2.6rem, min(9cqw, calc(11.5 * var(--cqh, 1cqh)), calc(150cqw / var(--both))), 6.4rem); }
   .heroNames span { display: inline; }
 }
 @container (min-width: 760px) {

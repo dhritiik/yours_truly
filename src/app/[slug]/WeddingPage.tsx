@@ -26,6 +26,7 @@ import { doc, getDoc, collection, query, where, getDocs } from "firebase/firesto
 import { db } from "@/lib/firebase";
 import { WeddingData, Guest } from "@/lib/types";
 import InvitationStyle from "@/components/InvitationStyle";
+import { phoneViewport } from "@/lib/layoutAdjust";
 import { WordingProvider } from "@/components/Wording";
 import { readCachedGuest, writeCachedGuest } from "@/lib/guestCache";
 import dynamic from "next/dynamic";
@@ -124,6 +125,16 @@ export default function WeddingPage({ wedding, guestSlug, linkKey }: WeddingPage
   const [askName, setAskName] = useState(!!wedding.expired);
   // Personal link that doesn't resolve to a guest (wrong name or secret).
   const [invalid, setInvalid] = useState(false);
+
+  // Every phone shows the layout placed in the dashboard preview, scaled to its width.
+  useEffect(() => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+    const portrait = window.matchMedia("(orientation: portrait)");
+    const fit = () => { if (meta) meta.content = phoneViewport(Math.min(screen.width, screen.height), portrait.matches); };
+    fit();
+    portrait.addEventListener("change", fit);
+    return () => portrait.removeEventListener("change", fit);
+  }, []);
 
   useEffect(() => {
     // Expired: no guest docs left to read (and rules deny them) — skip the reads.

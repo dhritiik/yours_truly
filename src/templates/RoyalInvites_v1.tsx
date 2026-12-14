@@ -396,7 +396,7 @@ export default function RoyalInvitesTemplate({ wedding, guest, skipEnvelope = fa
         </div>
 
         {/* Hero / Arch Invite */}
-        <section className="relative min-h-[100dvh] w-full flex flex-col items-center justify-center py-4 bg-cover bg-center bg-no-repeat overflow-hidden" id="invite" style={{ backgroundImage: `url('${PANEL_BG}')` }}>
+        <section className="relative min-h-[var(--screen-h,100dvh)] w-full flex flex-col items-center justify-center py-4 bg-cover bg-center bg-no-repeat overflow-hidden" id="invite" style={{ backgroundImage: `url('${PANEL_BG}')` }}>
           <style dangerouslySetInnerHTML={{
             __html: `
             .arch-container { width: 125vw; max-width: 850px; flex-shrink: 0; }
