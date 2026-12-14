@@ -14,6 +14,7 @@ import StorySection from "@/components/StorySection";
 import DressCodeBlock from "@/components/DressCodeBlock";
 import Envelope from "@/components/Envelope"; // Wait, I will use a shared one but identical
 import { RenderCustomText } from "@/components/RenderCustomText";
+import { Wording } from "@/components/Wording";
 import { AmbientBackground, ThemeType } from "@/components/TemplateAmbientBackground";
 import { withBasePath } from "@/lib/basePath";
 import { cldImagePreset, cldVideo } from "@/lib/cloudinary";
@@ -97,7 +98,7 @@ const handleVenueClick = (e: React.MouseEvent) => {
         </motion.div>
 
         <motion.div
-          className="relative w-full bg-cream rounded-lg p-4 sm:p-6 invitation-shadow flex flex-col"
+          data-panel className="relative w-full bg-cream rounded-lg p-4 sm:p-6 invitation-shadow flex flex-col"
           style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)", gridArea: "1 / 1" }}
         >
           <div data-adj="event-when" className="flex flex-col items-center justify-center mb-4">
@@ -126,7 +127,7 @@ const handleVenueClick = (e: React.MouseEvent) => {
                       </p>
                   );
                }
-               return <p key={i} className={i > 0 ? "mt-1" : ""}>{trimmed}</p>;
+               return <p key={i} className={i > 0 ? "mt-1" : ""}>{trimmed || "\u00A0"}</p>;
              })}
           </div>
 
@@ -323,7 +324,7 @@ const EventTimeline = ({ events, filteredEventIds, guestCountText, onThemeChange
           >
             <div className="relative z-10 w-full flex flex-col items-center">
               <motion.h3 
-                data-adj="event-group" className={`text-center font-display text-2xl md:text-3xl mb-8 transition-colors duration-500 ${
+                data-adj="event-group" data-item={group.events.map((e) => e.event_id).join(" ")} className={`text-center font-display text-2xl md:text-3xl mb-8 transition-colors duration-500 ${
                   getThemeForGroup(group.title) === 'reception' ? 'text-white' : 'text-foreground'
                 }`}
                 initial={{ opacity: 0, y: -20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8 }}
@@ -348,7 +349,7 @@ const EventTimeline = ({ events, filteredEventIds, guestCountText, onThemeChange
                           transition={{ duration: 0.6, delay: eventIndex * 0.15 }}
                         >
                           <div
-                            data-event-id={event.event_id}
+                            data-event-id={event.event_id} data-adj="event-card" data-item={event.event_id}
                             ref={(el) => { elementRefs.current[event.event_id] = el; }}
                             className={`w-full max-w-80 md:max-w-96 z-10 relative mx-auto ${eventIndex % 2 === 0 ? "md:mr-auto" : "md:ml-auto"}`}
                           >
@@ -358,7 +359,7 @@ const EventTimeline = ({ events, filteredEventIds, guestCountText, onThemeChange
                                   getThemeForGroup(group.title) === 'reception' ? 'text-white/60' : 'text-muted-foreground'
                               }`}
                             >
-                              Tap Above to Flip
+                              <Wording k="flip-hint">Tap Above to Flip</Wording>
                             </p>
                           </div>
                         </motion.div>
@@ -480,7 +481,7 @@ export default function AnniversaryTemplate({ wedding, guest, skipEnvelope = fal
             initial={{ opacity: 0 }} animate={!showEnvelope ? { opacity: 1, y: [0, 10, 0] } : {}} transition={{ opacity: { duration: 0.8, delay: 2.5 }, y: { duration: 1.5, repeat: Infinity, ease: "easeInOut", delay: 2.5 } }}
           >
             <p data-adj="scroll-hint" className="text-black font-bold text-base sm:text-xl md:text-2xl tracking-widest uppercase animate-pulse">
-              Scroll for more
+              <Wording k="scroll-hint">Scroll for more</Wording>
             </p>
             <motion.svg className="w-6 h-6 md:w-8 md:h-8 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24" animate={{ y: [0, 3, 0] }} transition={{ duration: 1.5, repeat: Infinity }}>
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
@@ -509,7 +510,7 @@ export default function AnniversaryTemplate({ wedding, guest, skipEnvelope = fal
               />
               <div data-adj="families" className="mb-4">
                 {wedding.couple.blessing_families?.map((fam, i) => (
-                  <span key={i} className="block font-body text-lg sm:text-xl md:text-2xl text-black italic font-bold leading-relaxed break-words">{fam}</span>
+                  <span key={i} data-adj={["bride-family", "groom-family"][i]} className="block font-body text-lg sm:text-xl md:text-2xl text-black italic font-bold leading-relaxed break-words">{fam}</span>
                 ))}
               </div>
               <RenderCustomText 
@@ -520,22 +521,17 @@ export default function AnniversaryTemplate({ wedding, guest, skipEnvelope = fal
               />
               
               <motion.div data-adj="guest-line" className="font-body text-lg sm:text-xl md:text-2xl text-black mb-4" initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ duration: 0.8, delay: 0.5 }}>
-                {guest?.name ? (
-                  <>
-                    <span className="block">We cordially invite <span className="font-display font-bold text-sage-dark break-words">{guest.name}</span></span>
-                  </>
-                ) : (
-                  <span className="block">We cordially invite <span className="font-display font-bold text-sage-dark">You</span></span>
-                )}
+                <span data-adj="invite-line" className="block"><Wording k="invite-line">We cordially invite</Wording></span>
+                <span data-adj="guest-name" className="block font-display font-bold text-sage-dark break-words">{guest?.name || "You"}</span>
               </motion.div>
 
-              <p data-adj="occasion-line" className="font-body text-lg sm:text-xl md:text-2xl text-black leading-relaxed mb-3 max-w-xl mx-auto italic">to grace the {wedding.occasion_label || "wedding ceremony"} of</p>
+              <p data-adj="occasion-line" className="font-body text-lg sm:text-xl md:text-2xl text-black leading-relaxed mb-3 max-w-xl mx-auto italic"><Wording k="occasion-line">to grace the {wedding.occasion_label || "wedding ceremony"} of</Wording></p>
 
               <motion.div initial={{ opacity: 0, scale: 0.95 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 0.8, delay: 0.6 }} className="mb-6">
                 {wedding.couple.bride_parents && <p data-adj="bride-parents" className="font-body font-black text-sm sm:text-base uppercase tracking-wide mb-1">({wedding.couple.bride_parents})</p>}
-                <h2 data-adj="bride-name" className="font-imperial text-5xl sm:text-6xl md:text-7xl text-gold mb-0 tracking-wide leading-none break-words">{wedding.couple.bride}</h2>
+                <h2 data-adj="bride-name" className="font-imperial text-5xl sm:text-6xl md:text-7xl text-gold mb-0 tracking-wide leading-none break-words">{wedding.couple.bride?.trim()}</h2>
                 <div data-adj="ampersand" className="my-2"><span className="font-display text-4xl sm:text-5xl text-sage-dark/60">&</span></div>
-                <h2 data-adj="groom-name" className="font-imperial text-5xl sm:text-6xl md:text-7xl text-gold mb-3 tracking-wide leading-none break-words">{wedding.couple.groom}</h2>
+                <h2 data-adj="groom-name" className="font-imperial text-5xl sm:text-6xl md:text-7xl text-gold mb-3 tracking-wide leading-none break-words">{wedding.couple.groom?.trim()}</h2>
                 {wedding.couple.groom_parents && <p data-adj="groom-parents" className="font-body font-black text-sm sm:text-base uppercase tracking-wide mt-2 mb-2">({wedding.couple.groom_parents})</p>}
               </motion.div>
 
@@ -548,7 +544,7 @@ export default function AnniversaryTemplate({ wedding, guest, skipEnvelope = fal
 
               {wedding.couple.signoff_names && (
                 <motion.div data-adj="signoff" className="border-t border-gold/30 pt-8 mt-4" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8, delay: 0.8 }}>
-                  <p className="font-display text-sage-dark text-sm mb-1">With Best Compliments</p>
+                  <p data-adj="signoff-heading" className="font-display text-sage-dark text-sm mb-1"><Wording k="signoff-heading">With Best Compliments</Wording></p>
                   <p className="font-display text-gold text-lg md:text-base font-bold">
                     {wedding.couple.signoff_names.map((n, i) => <span key={i} className="block">{n}</span>)}
                   </p>
@@ -572,7 +568,7 @@ export default function AnniversaryTemplate({ wedding, guest, skipEnvelope = fal
           <div className="container max-w-4xl mx-auto px-4 sm:px-6 relative z-10">
              <div className="text-center mb-2">
                 <h2 data-adj="events-heading" className={`font-display text-2xl sm:text-3xl md:text-5xl mb-2 transition-colors duration-500 ${currentTheme === 'reception' ? 'text-white' : 'text-foreground'}`}>
-                  {wedding.occasion_label || "the celebration"}
+                  <Wording k="events-heading">{wedding.occasion_label || "the celebration"}</Wording>
                 </h2>
              </div>
              <EventTimeline events={wedding.events} filteredEventIds={guest?.invited_events} onThemeChange={setCurrentTheme} onParticleChange={setCurrentParticleUrl} occasionLabel={wedding.occasion_label} guest={guest} showSeats={wedding.show_seat_counts !== false} />
@@ -587,7 +583,7 @@ export default function AnniversaryTemplate({ wedding, guest, skipEnvelope = fal
                 <div className="h-px w-12 md:w-20 bg-gold/50" /><span className="text-gold text-xl">✦</span><div className="h-px w-12 md:w-20 bg-gold/50" />
               </motion.div>
               <div data-adj="footer-blessing" className="font-body font-black text-lg text-black leading-relaxed my-4">
-                <p>Your Blessings are the Only Gift We Desire</p>
+                <p><Wording k="footer-blessing">Your Blessings are the Only Gift We Desire</Wording></p>
               </div>
               <motion.div className="flex items-center justify-center gap-3" initial={{ opacity: 0, scale: 0 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.35 }}>
                 <div className="h-px w-12 md:w-20 bg-gold/50" /><span className="text-gold text-xl">✦</span><div className="h-px w-12 md:w-20 bg-gold/50" />

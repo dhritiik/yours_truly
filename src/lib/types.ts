@@ -29,6 +29,7 @@ export interface WeddingEvent {
   ambient_effect?: 'petals' | 'lights' | 'rice_roses' | 'stars' | 'none'; // Background effect
   particle_image_url?: string; // Custom image URL for falling particles (PNG with transparency)
   dress_code?: DressCode;     // Optional dress-code block on the event card
+  colors?: Record<string, string>; // "#rrggbb" per data-adj key on this event's card, "{key}-bg" for what is behind it
   isDescriptionCustomized?: boolean;  // Track if user customized description
 }
 
@@ -179,11 +180,19 @@ export interface WeddingReport {
 
 export type LayoutDevice = "phone" | "tablet" | "desktop";
 
-/** Move / resize of one `data-adj` element. x, y: % of a phone's width. s: size, 1 = as designed. */
-export interface LayoutAdjustment { x: number; y: number; s: number }
+/** Move / resize of one `data-adj` element. x, y: % of a phone's width. s: size, 1 = as designed. z: brought to the front, highest on top. h: event cards only, how much longer than its content. */
+export interface LayoutAdjustment { x: number; y: number; s: number; z?: number; h?: number }
 
 /** Set by dragging in the dashboard preview (src/lib/layoutAdjust.ts). Kept per template, so trying another design loses nothing. */
 export type InvitationLayout = Partial<Record<WeddingData["template_id"], Partial<Record<LayoutDevice, Record<string, LayoutAdjustment>>>>>;
+
+/** data-adj keys whose text is written by the templates (wrapped in <Wording>). */
+export type WordingKey =
+  | "hero-intro" | "hero-guest-line" | "hero-button" | "scroll-hint" | "invite-line" | "occasion-line"
+  | "families-heading" | "signoff-heading" | "date-heading" | "story-eyebrow" | "story-hint"
+  | "events-eyebrow" | "events-heading" | "flip-hint" | "event-map" | "countdown-heading"
+  | "rsvp-eyebrow" | "rsvp-title" | "rsvp-accept" | "rsvp-decline"
+  | "footer-blessing" | "footer-button" | "footer-love";
 
 export interface WeddingData {
   wedding_id: string;
@@ -219,6 +228,12 @@ export interface WeddingData {
   show_seat_counts?: boolean; // "N seats reserved" on each event for the guest (default on)
   occasion_label?: string;   // e.g., "wedding ceremony" or "50th Anniversary Celebration"
   theme_texts?: Record<string, CustomTextSection>;
+  /** Lines the templates write themselves ("We cordially invite"), reworded in the dashboard. Missing or "" = the template's own. */
+  wording?: Partial<Record<WordingKey, string>>;
+  /** "#rrggbb" per data-adj key, "{key}-bg" for what is behind it. Missing = the template's own colour. Event cards: see WeddingEvent.colors. */
+  text_colors?: Record<string, string>;
+  /** One of NAME_FONTS (src/lib/textStyle.ts), for the couple's names. Missing = the template's own. */
+  names_font?: string;
   layout?: InvitationLayout;
   created_at: string;
   published_at?: string;     // Set when user explicitly publishes — null means draft-only

@@ -16,6 +16,7 @@ import StorySection from "@/components/StorySection";
 import DressCodeBlock from "@/components/DressCodeBlock";
 import FilmIntro, { MusicButton } from "@/components/FilmIntro";
 import { RenderCustomText } from "@/components/RenderCustomText";
+import { Wording } from "@/components/Wording";
 import { AmbientBackground } from "@/components/TemplateAmbientBackground";
 import { useCountdown } from "@/hooks/use-countdown";
 import { withBasePath } from "@/lib/basePath";
@@ -45,7 +46,7 @@ function PlumeEvent({ event, seats }: { event: WeddingEvent; seats?: number }) {
   const [venue, ...address] = (event.location_details ?? "").split(",");
   const group = event.event_group?.trim();
   return (
-    <motion.article className={`${s.event} ${open ? s.open : ""}`} onViewportEnter={() => setOpen(true)} viewport={{ once: true, amount: 0.3 }}>
+    <motion.article data-panel data-adj="event-card" data-item={event.event_id} className={`${s.event} ${open ? s.open : ""}`} onViewportEnter={() => setOpen(true)} viewport={{ once: true, amount: 0.3 }}>
       <div data-adj="event-art" className={s.fan}>
         {Array.from({ length: PLUMES }, (_, i) => (
           // eslint-disable-next-line @next/next/no-img-element
@@ -61,13 +62,13 @@ function PlumeEvent({ event, seats }: { event: WeddingEvent; seats?: number }) {
       </div>
       {group && group.toLowerCase() !== event.event_name.trim().toLowerCase() && <p data-adj="event-group" className={s.group}>{group}</p>}
       <h3 data-adj="event-name" className={`${s.display} ${s.eventName}`}>{event.event_name}</h3>
-      <p data-adj="event-when" className={s.when}>{event.date_display}{event.date_display && event.time_display && ", "}<span className="whitespace-nowrap">{event.time_display}</span></p>
+      <p data-adj="event-when" className={s.when}>{event.date_display}{event.date_display && event.time_display && ", "}<span className="whitespace-pre">{event.time_display}</span></p>
       {event.description && <p data-adj="event-description" className="whitespace-pre-line">{event.description}</p>}
       {event.location_details && <p data-adj="event-venue" className={s.venue}><strong>{venue}</strong>{address.join(",").trim()}</p>}
       {event.parking_note && <p className="italic" data-adj="event-parking">{event.parking_note}</p>}
       <DressCodeBlock dressCode={event.dress_code} variant="peacock" />
       {typeof seats === "number" && <p data-adj="event-seats" className={s.seats}>{seats} {seats === 1 ? "seat" : "seats"} reserved for you</p>}
-      {event.maps_url && <a data-adj="event-map" className={s.button} href={event.maps_url} target="_blank" rel="noopener noreferrer">Open in Maps</a>}
+      {event.maps_url && <a data-adj="event-map" className={s.button} href={event.maps_url} target="_blank" rel="noopener noreferrer"><Wording k="event-map">Open in Maps</Wording></a>}
     </motion.article>
   );
 }
@@ -78,8 +79,8 @@ function Countdown({ event, createdAt }: { event: WeddingEvent; createdAt: strin
   if (!left) return null;
   return (
     <div className={s.count} role="timer">
-      <h2 data-adj="countdown-heading" className={`${s.display} ${s.heading}`}>Counting down</h2>
-      <p data-adj="countdown-event">to {event.event_name}, {event.date_display}</p>
+      <h2 data-adj="countdown-heading" className={`${s.display} ${s.heading}`}><Wording k="countdown-heading">Counting down</Wording></h2>
+      <p data-adj="countdown-event" data-item={event.event_id}>to {event.event_name}, {event.date_display}</p>
       <div data-adj="countdown" className={s.eyes}>
         {Object.entries(left).map(([unit, n], i) => (
           <div key={unit} className={s.eye} style={{ "--i": i } as React.CSSProperties}>
@@ -169,7 +170,7 @@ function Bansuri() {
         ))}
       </div>
       <p>Touch the holes to play the flute</p>
-      <button type="button" data-adj="footer-button" className={s.button} onClick={tune} disabled={playing}>{playing ? "Playing for them" : "Play a tune for them"}</button>
+      <button type="button" data-adj="footer-button" className={s.button} onClick={tune} disabled={playing}>{playing ? "Playing for them" : <Wording k="footer-button">Play a tune for them</Wording>}</button>
     </div>
   );
 }
@@ -220,14 +221,14 @@ export default function MorPankhTemplate({ wedding, guest, skipEnvelope = false 
               <img key={left} src={art("blossom")} alt="" className={s.drift} style={{ left: `${left}%`, animationDuration: `${secs}s`, animationDelay: `${delay}s` }} />
             ))}
             <div className={s.heroText}>
-              <motion.p {...rise(0.3)} data-adj="hero-intro">Together with their families</motion.p>
+              <motion.p {...rise(0.3)} data-adj="hero-intro"><Wording k="hero-intro">Together with their families</Wording></motion.p>
               <motion.h1 data-adj="hero-names" className={`${s.display} ${s.heroNames}`} {...rise(0.7)}>
                 <span>{bride}</span> <span>&amp; {groom}</span>
               </motion.h1>
-              {main?.date_display && <motion.p data-adj="hero-date" {...rise(1.1)}>{main.date_display}</motion.p>}
+              {main?.date_display && <motion.p data-adj="hero-date" data-item={main.event_id} {...rise(1.1)}>{main.date_display}</motion.p>}
             </div>
             <motion.div className={s.heroFoot} {...rise(1.5)}>
-              {guest?.name && <p data-adj="hero-guest" className={s.heroGuest}>An invitation for <strong>{guest.name}</strong></p>}
+              {guest?.name && <p data-adj="hero-guest" className={s.heroGuest}><span data-adj="hero-guest-line" className="inline-block"><Wording k="hero-guest-line">An invitation for</Wording></span> <strong>{guest.name}</strong></p>}
               <a href="#invitation" className={s.scrollCue} aria-label="Read the invitation">
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 9l7 7 7-7" /></svg>
               </a>
@@ -242,20 +243,24 @@ export default function MorPankhTemplate({ wedding, guest, skipEnvelope = false 
                 <p data-adj="religious-header" className={`font-bold leading-relaxed mb-6 whitespace-pre-line ${wedding.religious_header_style?.color || "text-gold"} ${wedding.religious_header_style?.fontSize || "text-2xl"}`}>{wedding.religious_header}</p>
               )}
               <RenderCustomText adj="blessing-intro" data={wedding.theme_texts?.blessing_intro} defaultColor="" defaultText="With the divine grace & blessings of," />
-              {!!blessing_families?.length && <p data-adj="families" className={s.families}>{blessing_families.map((f, i) => <span key={i} className="block">{f}</span>)}</p>}
+              {!!blessing_families?.length && <p data-adj="families" className={s.families}>{blessing_families.map((f, i) => <span key={i} data-adj={["bride-family", "groom-family"][i]} className="block">{f}</span>)}</p>}
               <RenderCustomText adj="main-invite" data={wedding.theme_texts?.main_invite} defaultColor="" defaultText="we warmly seek your gracious presence and blessings as we celebrate the union of two hearts and families." />
-              <p data-adj="guest-line" className={s.guestLine}>We cordially invite <strong>{guest?.name || "You"}</strong> to grace the {wedding.occasion_label || "wedding ceremony"} of</p>
+              <p data-adj="guest-line" className={s.guestLine}>
+                <span data-adj="invite-line" className="block"><Wording k="invite-line">We cordially invite</Wording></span>
+                <strong data-adj="guest-name">{guest?.name || "You"}</strong>
+                <span data-adj="occasion-line" className="block"><Wording k="occasion-line">to grace the {wedding.occasion_label || "wedding ceremony"} of</Wording></span>
+              </p>
               <div className={s.couple}>
-                <h2 data-adj="bride-name" className={`${s.display} ${s.names}`}>{bride}</h2>
+                <h2 data-adj="bride-name" className={`${s.display} ${s.names}`}>{bride?.trim()}</h2>
                 {bride_parents && <small data-adj="bride-parents">Daughter of {bride_parents}</small>}
                 <i data-adj="ampersand" className={s.display}>&amp;</i>
-                <h2 data-adj="groom-name" className={`${s.display} ${s.names}`}>{groom}</h2>
+                <h2 data-adj="groom-name" className={`${s.display} ${s.names}`}>{groom?.trim()}</h2>
                 {groom_parents && <small data-adj="groom-parents">Son of {groom_parents}</small>}
               </div>
               {guest?.custom_note?.trim() && <p className={s.note}>{guest.custom_note.trim()}</p>}
               <RenderCustomText adj="closing-message" data={wedding.theme_texts?.closing_message} defaultColor="" defaultText="As they embark on their journey of love and togetherness, your presence will make their special day even more memorable." />
               {!!signoff_names?.length && (
-                <p data-adj="signoff" className={s.signoff}>With best compliments {signoff_names.map((n, i) => <strong key={i}>{n}</strong>)}</p>
+                <p data-adj="signoff" className={s.signoff}><span data-adj="signoff-heading" className="block"><Wording k="signoff-heading">With best compliments</Wording></span> {signoff_names.map((n, i) => <strong key={i}>{n}</strong>)}</p>
               )}
             </div>
 
@@ -266,7 +271,7 @@ export default function MorPankhTemplate({ wedding, guest, skipEnvelope = false 
           <section id="events" className={s.events}>
             <AmbientBackground transparent currentTheme={ambient.theme} customParticleUrl={cldImagePreset(ambient.particleUrl, "particle") || undefined} />
             <div className={s.eventsInner}>
-              <h2 data-adj="events-heading" className={`${s.display} ${s.heading}`}>The celebrations</h2>
+              <h2 data-adj="events-heading" className={`${s.display} ${s.heading}`}><Wording k="events-heading">The celebrations</Wording></h2>
               {events.length === 0 && <p className="mt-8 text-center">Event details will be shared soon.</p>}
               <div className={s.list}>
                 {events.map((event) => (
@@ -283,7 +288,7 @@ export default function MorPankhTemplate({ wedding, guest, skipEnvelope = false 
             <div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={logo} alt="" loading="lazy" data-adj="footer-logo" className={s.crest} />
-              <p data-adj="footer-blessing">Your blessings are the only gift we desire</p>
+              <p data-adj="footer-blessing"><Wording k="footer-blessing">Your blessings are the only gift we desire</Wording></p>
               <h2 data-adj="footer-names" className={`${s.display} ${s.farewellNames}`}>{bride} &amp; {groom}</h2>
               <Bansuri />
             </div>

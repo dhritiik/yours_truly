@@ -152,8 +152,8 @@ yours_truly/
     │       └── leads/page.tsx               Admin: scrapbook leads
     ├── components/
     │   ├── dashboard/  DashboardShell, InvitationEditor, editorSections, PhonePreview, AdjustOverlay,
-    │   │               TemplatePicker, ImageUploader, SheetImportPanel
-    │   ├── Envelope, RsvpSection, StorySection, DressCodeBlock, RenderCustomText,
+    │   │               TemplatePicker, ImageUploader, SheetImportPanel, TextColor
+    │   ├── Envelope, RsvpSection, StorySection, DressCodeBlock, RenderCustomText, Wording,
     │   │   ReportView, TemplateAmbientBackground (shared by all templates)
     │   ├── FilmIntro.tsx                    Tap-to-open film + music button (every template since Lotus Lake)
     │   ├── AmbientBackground.tsx            (not imported anywhere; legacy)
@@ -161,7 +161,7 @@ yours_truly/
     ├── contexts/   AuthContext, CustomerContext, WeddingContext, RegionContext (unused)
     ├── hooks/      useInvitationStore (draft load/save/publish), use-toast, use-mobile,
     │               use-countdown
-    ├── lib/        types, layoutAdjust, firebase, firebaseAdmin, basePath, cloudinary, defaultAssets,
+    ├── lib/        types, layoutAdjust, textStyle, invitationText, firebase, firebaseAdmin, basePath, cloudinary, defaultAssets,
     │               defaults, expiry, customerService, guestService, guestCache,
     │               reportService, userService, getWeddingData, csvImporter,
     │               invitationSheet, xlsxToCsv, utils, templateEvents
@@ -227,7 +227,7 @@ leads/{randomId}                              Lead: prospect from the landing sc
 | Field | Meaning |
 |---|---|
 | `wedding_id` | = customer id |
-| `slug` | URL path, sanitized to `[a-z0-9-]` |
+| `slug` | URL path, sanitized to `[a-z0-9_-]`. `-` and `_` at the start or end are trimmed on Publish |
 | `template_id` | `SaloniJay_v1` \| `WeddingElegant_v2` \| `Anniversary_v3` \| `RoyalInvites_v1` \| `LotusLake_v1` \| `RoseCourt_v1` \| `Zardozi_v1` \| `HaveliGate_v1` \| `MorPankh_v1` \| `Rajwada_v1` \| `RoyalBaraat_v1` \| `Eternity_v1` |
 | `couple` | `bride, groom, bride_parents?, groom_parents?, story_text?, blessing_families[], signoff_names[]` |
 | `assets` | `hero_image, logo_image, intro_video?, intro_bg?, audio_url?, ambient_particle_url?` |
@@ -236,7 +236,10 @@ leads/{randomId}                              Lead: prospect from the landing sc
 | `occasion_label` | e.g. "wedding ceremony", "50th Anniversary Celebration" |
 | `theme_texts` | `{ blessing_intro, main_invite, closing_message }`, each a `CustomTextSection {text,fontFamily,fontSize,color,isItalic,isCustomized?}` |
 | `story_enabled`, `story_heading`, `story_cards[] {id,date,title?,image_url,description}` | "Our Story" section |
-| `layout` | `{template_id: {phone\|tablet\|desktop: {key: {x, y, s}}}}`: moves and resizes made in the preview. `x`, `y` in % of a phone's width, `s` = size (1 = as designed). Tablet inherits phone and desktop inherits tablet until adjusted |
+| `wording` | `{key: text}`: lines the templates write themselves ("We cordially invite"), reworded in the dashboard. Missing or empty = the template's own. Shared by all templates |
+| `text_colors` | `{key: "#rrggbb"}` per `data-adj` key; `{key}-bg` = what is behind it (buttons). Missing = the template's own colour. Lines on an event card are in `events[].colors` instead, same shape |
+| `names_font` | Font of the couple's names, one of `NAME_FONTS` (`src/lib/textStyle.ts`). Missing or empty = the template's own |
+| `layout` | `{template_id: {phone\|tablet\|desktop: {key: {x, y, s, z?, h?}}}}`: moves and resizes made in the preview. `x`, `y` in % of a phone's width, `s` = size (1 = as designed), `z` = brought to the front (1 to 15), `h` = extra length of the event cards (0 to 200, same unit as `y`). Tablet inherits phone and desktop inherits tablet until adjusted |
 | `rsvp_enabled` | Show the RSVP block (default off) |
 | `show_seat_counts` | Show "N seats reserved" (default on) |
 | `end_date` | "DD/MM/YYYY". Links expire at 23:59:59.999 that day in the publisher's local time |
@@ -451,10 +454,14 @@ Sections, each its own URL `?section=`:
 
 - Events appear as sub-links in the sidebar (`&event=`).
 - Header shows Saving… / Saved, **Share Draft**, and **Publish**.
-- **Preview** on the right (desktop only) renders the real template with `skipEnvelope`, on a phone, tablet or desktop screen. **Move & resize** edits it directly (`layoutAdjust.ts`):
-  - To make something adjustable, add `data-adj="{key}"` to it (lowercase letters and `-`). Keys ending in `-art` are for pictures sized in % of their card. Renaming a key drops the adjustments saved under it.
+- **Preview** on the right (desktop only) renders the real template with `skipEnvelope`, on a phone, tablet or desktop screen. **Adjust & edit text** edits it directly (`layoutAdjust.ts`, `invitationText.ts`):
+  - To make something adjustable, add `data-adj="{key}"` to it (lowercase letters and `-`). Keys ending in `-art` or `-card` are scaled as a whole: use them for anything whose width is a % of what it sits in. Renaming a key drops the adjustments saved under it.
   - Screens from 768 px use the tablet layout, from 1024 px the desktop one.
-  - Clicking the selected element again picks the one underneath.
+  - Clicking the selected element again picks the one underneath, or the group around it (both blessing families, the whole guest line).
+  - Clicking also opens the matching section on the left, with its field outlined. `invitationText.ts` maps each `data-adj` key to its field; the input there carries the same id in `data-field`. Event cards and story cards carry `data-item`, so the right one opens.
+  - Text a template writes itself goes in `<Wording k="{key}">`, with `k` the same as the `data-adj` around it, and is listed in `WordingKey` and `WORDING`. `check-invitation-text.mjs` fails on a key that is not mapped.
+  - `InvitationStyle` writes all of this as CSS for both the preview and the live invite: `layoutCss` (position, size, length), `textStyleCss` (colours, names font).
+  - Event cards get longer through `data-panel`, the element holding the card's text. A new template needs one, plus its line in `eventColors()`; `check-invitation-text.mjs` checks both.
 - **ImageUploader:** drag-drop or click → Cloudinary unsigned upload (≤ 10 MB), with a manual URL fallback.
 
 ### Templates
@@ -534,7 +541,10 @@ Covered in §9.3, §9.5 and `../INVITE_EXPIRY_AND_REPORTS.md`. Past the end date
 | `scripts/check-guest-export.mjs` | `node scripts/check-guest-export.mjs` | Export columns: imported order kept, live name/seats, manual guests, re-import doesn't duplicate links |
 | `scripts/check-dashboard-reads.mjs` | `node scripts/check-dashboard-reads.mjs` | Runs the real publish, guest-edit and report code on an in-memory Firestore (`fixtures/fake-firestore.mjs`) that counts reads: when Publish may skip the guest sync, RSVPs kept, interrupted syncs repeated, phone numbers never public |
 | `scripts/check-template-events.mjs` | `node scripts/check-template-events.mjs` | Painted templates: which events a guest sees, grouping, countdown date parsing, event emblems |
-| `scripts/check-layout-adjust.mjs` | `node scripts/check-layout-adjust.mjs` | Move & resize: device inheritance, reset, per-template layouts, the generated CSS, bad values kept out of it |
+| `scripts/check-invitation-text.mjs` | `node scripts/check-invitation-text.mjs` | Text editing in the preview: every field reads back what was typed, edits reach only the right event or card, every `data-adj` key is mapped |
+| `scripts/check-layout-adjust.mjs` | `node scripts/check-layout-adjust.mjs` | Move & resize: device inheritance, reset, per-template layouts, event card length, the generated CSS, bad values kept out of it |
+| `scripts/check-crop.mjs` | `node scripts/check-crop.mjs` | Crop rectangle stays inside the picture and keeps its shape; the crop in a Cloudinary URL is kept by the size presets, replaced, removed |
+| `scripts/check-text-style.mjs` | `node scripts/check-text-style.mjs` | Colours per event and per invitation, reset, names font, bad values kept out of the public CSS |
 | `scripts/make-test-guests.mjs` | `node scripts/make-test-guests.mjs` | Writes `scripts/fixtures/test-350-guests.xlsx` and prints the expected totals |
 | `scripts/open-invite-tabs.mjs` | `node scripts/open-invite-tabs.mjs <links.xlsx> [--batch 35] [--limit N] [--base URL]` | Load test (Mac, needs Chrome): opens every link from an Export-links file in real tabs, 35 per incognito window; windows stay open. Prints how many guests each window read from Firestore |
 | `scripts/convert-public-images-to-webp.mjs` | `node scripts/convert-public-images-to-webp.mjs [--dry-run]` | One-time: converts `public/` jpg/png to WebP and deletes the originals |
@@ -548,6 +558,25 @@ There is no unit-test framework. The rules have no automated tests.
 Newest first. Dates are commit dates (IST).
 
 ### [Unreleased]: working tree, not yet committed
+**Edit text and colours in the preview**
+
+- **What changed:** **Move & resize** is now **Adjust & edit text**. Clicking an element shows its text above the preview, ready to edit, and opens the same field on the left.
+- Lines the templates write themselves ("We cordially invite", "Scroll for more", headings, buttons) can be reworded. They are listed under **Text & Wording → Other Lines**. Saved in `WeddingData.wording`.
+- "We cordially invite", the guest's name and "to grace the … of" are separate elements on their own lines. So are the two blessing families. Adjustments saved on the old combined block still apply to the group.
+- **Colours:** any line can be recoloured in the preview, and the fill behind it when it has one (the event name's button, the map button). Both sets of parents and both blessing families also have a picker under Couple Details. Event lines have theirs under **Events → Colours**, one set per event, with "Use these colours on every event".
+- **Font of the names:** 14 fonts, under Couple Details or in the preview. One choice for the cover, the two name headings and the footer. Only the chosen font is downloaded.
+- **Event card length:** drag the selected card's bottom edge, or use the Length slider. Applies to every card; never shorter than the text.
+- **Crop photos:** select a logo, event photo, story photo or dress-code picture and press **Crop photo**; with nothing selected, **Crop cover photo**. The crop is part of the Cloudinary URL (`c_crop,…`, written by `setCrop`), so nothing else is stored and the upload stays whole. Where the design fills a frame, the crop keeps that frame's shape. Only uploaded (Cloudinary) pictures can be cropped.
+- Names typed over several lines stay on one line in link previews and reports.
+- New fields on the left: sign-off names and the event's parking note, which only the form import could fill before.
+- **Event cards** can be moved and resized as a whole (`event-card`). Like other event changes, this applies to every card. Clicking a selected flip card again turns it over.
+- **Line breaks:** Enter starts a new line in any invitation text (`white-space: pre-line` on `[data-adj]`, in `InvitationStyle`). Blank lines in event descriptions now show on the first four templates too.
+- **Overlap:** **Bring to front** puts an element above its neighbours and lets it cross into the next section. `layerCss` lifts the section's `overflow: hidden` and `content-visibility` only where it is used.
+- Fixed: with several event cards, the selection box could jump to the first card.
+- **Slug:** `-` can be typed again (it was trimmed on every keystroke) and `_` is allowed.
+- **Files:** new `src/lib/invitationText.ts`, `src/lib/textStyle.ts`, `src/components/Wording.tsx`, `src/components/InvitationStyle.tsx`, `src/components/dashboard/TextColor.tsx`, `NamesFont.tsx`, `scripts/check-invitation-text.mjs`, `scripts/check-text-style.mjs`, `src/lib/crop.ts`, `src/components/dashboard/CropDialog.tsx`, `scripts/check-crop.mjs`. Changed `PhonePreview.tsx`, `AdjustOverlay.tsx`, `InvitationEditor.tsx`, `preview-frame/page.tsx`, `WeddingPage.tsx`, `layoutAdjust.ts`, `useInvitationStore.ts`, `types.ts`, all 12 templates, `StorySection`, `RsvpSection`.
+- **Rules changed?** No. **Env vars added?** None. **Data migration / republish needed?** No. On deploy, live invites on the first three templates show the guest's name on its own line.
+
 **Move & resize anything in the preview**
 
 - **What changed:** the dashboard preview has Phone / Tablet / Desktop buttons and a **Move & resize** mode: drag an element to move it, drag its corner or pinch on a trackpad to resize, or use the size slider and the Right / Down boxes. Saved in `WeddingData.layout`, live after Publish. All 12 templates.
@@ -767,7 +796,7 @@ Found while writing this doc. Each needs a decision or a fix.
 12. **Most Google Fonts never load.** The build keeps only one of the three font `@import`s at the top of `globals.css`, so Cinzel, Cormorant Garamond, Playfair and Montserrat fall back to Times in the first four templates. Merging the three URLs into one should fix it, but live invites will look different. The four painted templates load their own fonts and are not affected.
 
 13. **Clearing an optional media field stops all saving.** Emptying the intro video URL, intro background or global particle image stores `undefined`, which Firestore rejects. Every later save of that draft fails until the page is reloaded, while the header still says "Saved". Fix: `ignoreUndefinedProperties: true` in `firebase.ts`.
-14. **Move & resize limits:** Firefox ignores the size (not the position) of text sized in `cqw`, e.g. the names in the painted templates. The tap-to-open intro screen and background photos can't be adjusted.
+14. **Move & resize limits:** Firefox ignores the size (not the position) of text sized in `cqw`, e.g. the names in the painted templates. The tap-to-open intro screen and background photos can't be adjusted. Lines filled in per guest or joined to a name ("Daughter of …", seat counts, the RSVP question) can be moved but not reworded. Royal Invites' general link, without a guest, keeps its own sentence.
 
 ---
 

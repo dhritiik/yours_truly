@@ -14,6 +14,8 @@
  * manually pasted URLs), so they're always safe to call.
  */
 
+import type { Crop } from "./crop";
+
 type ImagePreset = "hero" | "logo" | "card" | "particle";
 
 // width/height are upper bounds — `c_limit` never upscales smaller sources.
@@ -39,7 +41,8 @@ function isCloudinaryUrl(url: string): boolean {
 /**
  * Inserts a transformation string right after `/upload/` in a Cloudinary
  * delivery URL, stripping any transformations that may already be present
- * (e.g. if the stored URL was saved with ad-hoc params by an older upload).
+ * (e.g. if the stored URL was saved with ad-hoc params by an older upload),
+ * except a crop chosen in the dashboard, which goes first.
  * Falls back to the original URL unchanged if it doesn't match the expected
  * Cloudinary shape (e.g. it's a non-Cloudinary URL, or missing a version
  * segment).
@@ -48,7 +51,29 @@ function injectTransform(url: string, transform: string): string {
   const match = url.match(CLOUDINARY_UPLOAD_RE);
   if (!match) return url;
   const [, base, rest] = match;
-  return `${base}/${transform}/${rest}`;
+  return [base, url.match(CROP_RE)?.[0], transform, rest].filter(Boolean).join("/");
+}
+
+/** True for uploads whose URL can carry a crop. */
+export const isCloudinaryUpload = (url: string) => CLOUDINARY_UPLOAD_RE.test(url);
+
+// Written by setCrop only. Fractions of the original picture, always with a decimal point: Cloudinary reads "1" as one pixel.
+const CROP_RE = /c_crop,g_north_west,w_([\d.]+),h_([\d.]+),x_([\d.]+),y_([\d.]+)/;
+
+/** The crop stored in an image URL, if any. */
+export function getCrop(url: string): Crop | null {
+  const m = url.match(CROP_RE);
+  return m && { w: +m[1], h: +m[2], x: +m[3], y: +m[4] };
+}
+
+/** The URL showing only `crop` of the original picture; null or all of it = the original URL. */
+export function setCrop(url: string, crop: Crop | null): string {
+  const match = url.match(CLOUDINARY_UPLOAD_RE);
+  if (!match) return url;
+  const [, base, rest] = match;
+  if (!crop || (crop.w > 0.999 && crop.h > 0.999)) return `${base}/${rest}`;
+  const [w, h, x, y] = [crop.w, crop.h, crop.x, crop.y].map((n) => Math.max(0, n).toFixed(4));
+  return `${base}/c_crop,g_north_west,w_${w},h_${h},x_${x},y_${y}/${rest}`;
 }
 
 /**

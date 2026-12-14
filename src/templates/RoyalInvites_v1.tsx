@@ -16,6 +16,7 @@ import RsvpSection from "@/components/RsvpSection";
 import StorySection from "@/components/StorySection";
 import DressCodeBlock from "@/components/DressCodeBlock";
 import { AmbientBackground, ThemeType } from "@/components/TemplateAmbientBackground";
+import { Wording } from "@/components/Wording";
 import { withBasePath } from "@/lib/basePath";
 import { cldImagePreset, cldVideo } from "@/lib/cloudinary";
 
@@ -132,6 +133,7 @@ const FarmanStop = ({ event, seatCountText }: {
   return (
     <motion.article
       className="farman-stop"
+      data-adj="event-card" data-item={event.event_id}
       onViewportEnter={() => setIsOpen(true)}
       viewport={{ once: true, amount: 0.25 }}
     >
@@ -150,14 +152,14 @@ const FarmanStop = ({ event, seatCountText }: {
           <div className="farman-dust-dot dot-3"></div>
           <div className="farman-dust-dot dot-4"></div>
         </div>
-        <motion.div className="farman-content" initial={{ opacity: 0 }} animate={isOpen ? { opacity: 1 } : { opacity: 0 }} transition={{ delay: 0.6, duration: 0.5 }} aria-label={`${event.event_name} details`}>
+        <motion.div data-panel className="farman-content" initial={{ opacity: 0 }} animate={isOpen ? { opacity: 1 } : { opacity: 0 }} transition={{ delay: 0.6, duration: 0.5 }} aria-label={`${event.event_name} details`}>
           <h3 data-adj="event-name" className="farman-name">{event.event_name}</h3>
           <div className="farman-rule" aria-hidden="true"></div>
           <p data-adj="event-when" className="farman-datetime">{event.date_display} · {event.time_display}</p>
           {event.location_details && <p data-adj="event-venue" className="farman-venue">{event.location_details}</p>}
           <div data-adj="event-description" className="farman-note">
             {(typeof event.description === "string" ? event.description : "").split("\n").map((line, i) => (
-              <p key={i} className={i > 0 ? "mt-1" : ""}>{line.trim()}</p>
+              <p key={i} className={i > 0 ? "mt-1" : ""}>{line.trim() || "\u00A0"}</p>
             ))}
           </div>
           <DressCodeBlock dressCode={event.dress_code} variant="royal" />
@@ -167,7 +169,7 @@ const FarmanStop = ({ event, seatCountText }: {
               <svg width="11" height="14" viewBox="0 0 11 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style={{ display: "inline-block", verticalAlign: "middle", marginRight: "4px" }}>
                 <path d="M5.5 0C2.46 0 0 2.46 0 5.5c0 4.12 5.5 8.5 5.5 8.5S11 9.62 11 5.5C11 2.46 8.54 0 5.5 0Z" fill="currentColor" opacity=".72"></path>
                 <circle cx="5.5" cy="5.5" r="2" fill="#fff" opacity=".88"></circle>
-              </svg>Open in Maps
+              </svg><Wording k="event-map">Open in Maps</Wording>
             </a>
           )}
           <div className="farman-map-rule" aria-hidden="true"></div>
@@ -467,10 +469,10 @@ export default function RoyalInvitesTemplate({ wedding, guest, skipEnvelope = fa
 
                 {guest?.name ? (
                   <div data-adj="guest-line" className="flex flex-col items-center text-center">
-                    <p className="font-serif text-[#4f5348] font-div-invite-label italic m-0">cordially invite</p>
-                    <span className="block font-serif font-bold font-div-guest-target text-[#8b1a1a] mt-0.5 leading-tight">{guest.name}</span>
-                    <p className="font-serif text-[#4f5348] font-div-invite-label italic mt-0.5 m-0">
-                      to celebrate their {wedding.occasion_label || "wedding"}
+                    <p data-adj="invite-line" className="font-serif text-[#4f5348] font-div-invite-label italic m-0"><Wording k="invite-line">cordially invite</Wording></p>
+                    <span data-adj="guest-name" className="block font-serif font-bold font-div-guest-target text-[#8b1a1a] mt-0.5 leading-tight">{guest.name}</span>
+                    <p data-adj="occasion-line" className="font-serif text-[#4f5348] font-div-invite-label italic mt-0.5 m-0">
+                      <Wording k="occasion-line">to celebrate their {wedding.occasion_label || "wedding"}</Wording>
                     </p>
                   </div>
                 ) : (
@@ -480,7 +482,7 @@ export default function RoyalInvitesTemplate({ wedding, guest, skipEnvelope = fa
                 )}
 
                 <a href="#events" data-adj="hero-button" className="bg-[#3b4435] text-[#d8c29d] btn-div-cta tracking-[0.2em] uppercase hover:bg-[#2c3326] transition-colors z-30 shadow-md font-bold">
-                  View Events
+                  <Wording k="hero-button">View Events</Wording>
                 </a>
               </div>
             </motion.div>
@@ -494,8 +496,8 @@ export default function RoyalInvitesTemplate({ wedding, guest, skipEnvelope = fa
           <AmbientBackground currentTheme={currentTheme} customParticleUrl={cldImagePreset(wedding.assets.ambient_particle_url, "particle") || undefined} />
           <div className="container mx-auto px-4 relative z-10">
             <div className="text-center mb-16">
-              <p data-adj="events-eyebrow" className="text-[#c79b4a] uppercase tracking-widest text-xs mb-2 font-bold">Celebration Journey</p>
-              <h2 data-adj="events-heading" className="font-serif text-3xl sm:text-4xl text-[#fdfbf7] italic">Our Events</h2>
+              <p data-adj="events-eyebrow" className="text-[#c79b4a] uppercase tracking-widest text-xs mb-2 font-bold"><Wording k="events-eyebrow">Celebration Journey</Wording></p>
+              <h2 data-adj="events-heading" className="font-serif text-3xl sm:text-4xl text-[#fdfbf7] italic"><Wording k="events-heading">Our Events</Wording></h2>
             </div>
             <EventTimeline events={wedding.events} guest={guest} showSeats={wedding.show_seat_counts !== false} />
           </div>
@@ -511,13 +513,13 @@ export default function RoyalInvitesTemplate({ wedding, guest, skipEnvelope = fa
               </div>
               <div className="space-y-6">
                 <div data-adj="families">
-                  <p className="font-serif text-[#7a5c3a] text-xs uppercase tracking-widest mb-2 font-bold">With Best Compliments</p>
+                  <p data-adj="families-heading" className="font-serif text-[#7a5c3a] text-xs uppercase tracking-widest mb-2 font-bold"><Wording k="families-heading">With Best Compliments</Wording></p>
                   <p className="font-serif text-[#4f5348] text-sm md:text-base leading-relaxed italic">
-                    {bestComplimentsLines.map((line, i) => (<span key={i}>{i > 0 && <br />}{line}</span>))}
+                    {bestComplimentsLines.map((line, i) => <span key={i} data-adj={["bride-family", "groom-family"][i]} className="block">{line}</span>)}
                   </p>
                 </div>
                 <div data-adj="signoff">
-                  <p className="font-serif text-[#7a5c3a] text-xs uppercase tracking-widest mb-2 font-bold">With Love</p>
+                  <p data-adj="signoff-heading" className="font-serif text-[#7a5c3a] text-xs uppercase tracking-widest mb-2 font-bold"><Wording k="signoff-heading">With Love</Wording></p>
                   <p className="font-serif text-[#4f5348] text-sm md:text-base italic">{loveNames}</p>
                 </div>
               </div>
@@ -535,7 +537,7 @@ export default function RoyalInvitesTemplate({ wedding, guest, skipEnvelope = fa
               <div className="flex items-center justify-center gap-3 mb-4">
                 <div className="h-px w-12 bg-gradient-to-r from-transparent to-[#c79b4a]" /><span className="text-[#c79b4a] text-sm">✦</span><div className="h-px w-12 bg-gradient-to-l from-transparent to-[#c79b4a]" />
               </div>
-              <p data-adj="footer-blessing" className="font-serif text-[#863745] text-lg italic tracking-wide">Your Blessings are the Only Gift We Desire</p>
+              <p data-adj="footer-blessing" className="font-serif text-[#863745] text-lg italic tracking-wide"><Wording k="footer-blessing">Your Blessings are the Only Gift We Desire</Wording></p>
               <div className="flex items-center justify-center gap-3 mt-4">
                 <div className="h-px w-12 bg-gradient-to-r from-transparent to-[#c79b4a]" /><span className="text-[#c79b4a] text-sm">✦</span><div className="h-px w-12 bg-gradient-to-l from-transparent to-[#c79b4a]" />
               </div>
@@ -552,7 +554,7 @@ export default function RoyalInvitesTemplate({ wedding, guest, skipEnvelope = fa
           <div className="text-center relative z-10 flex flex-col items-center gap-3">
             <img data-adj="footer-logo" src={MENU_BG} alt={`${groomName} & ${brideName}`} className="w-28 h-28 md:w-40 md:h-40 object-contain opacity-90 drop-shadow-lg" />
             <p data-adj="footer-names" className="font-serif text-[#e8b4b8]/70 text-sm tracking-widest">{brideName} &amp; {groomName}</p>
-            <p data-adj="footer-love" className="font-serif text-[#c79b4a]/50 text-xs tracking-widest uppercase">With Love &amp; Joy</p>
+            <p data-adj="footer-love" className="font-serif text-[#c79b4a]/50 text-xs tracking-widest uppercase"><Wording k="footer-love">With Love &amp; Joy</Wording></p>
           </div>
         </footer>
       </motion.div>

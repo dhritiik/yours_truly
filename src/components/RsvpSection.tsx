@@ -12,6 +12,7 @@ import { updateDoc, increment } from "firebase/firestore";
 import type { WeddingData, Guest } from "@/lib/types";
 import { patchCachedGuest } from "@/lib/guestCache";
 import { publicGuestId, publicGuestPath, RSVP_MAX_ANSWERS } from "@/lib/guestService";
+import { Wording } from "@/components/Wording";
 
 type Variant = "classic" | "royal" | "lotus" | "rose" | "zardozi" | "haveli" | "peacock" | "rajwada" | "baraat" | "eternity";
 
@@ -174,8 +175,8 @@ export default function RsvpSection({ wedding, guest, variant = "classic" }: {
   return (
     <section id="rsvp" className={s.section}>
       <div className={s.card}>
-        <p data-adj="rsvp-eyebrow" className={s.eyebrow}>Kindly Reply</p>
-        <h2 data-adj="rsvp-title" className={s.title}>RSVP</h2>
+        <p data-adj="rsvp-eyebrow" className={s.eyebrow}><Wording k="rsvp-eyebrow">Kindly Reply</Wording></p>
+        <h2 data-adj="rsvp-title" className={s.title}><Wording k="rsvp-title">RSVP</Wording></h2>
         {answered ? (
           <>
             <p data-adj="rsvp-text" className={s.body}>
@@ -198,8 +199,8 @@ export default function RsvpSection({ wedding, guest, variant = "classic" }: {
           <>
             <p data-adj="rsvp-text" className={s.body}>{first ? `${first}, will you be joining us?` : "Will you be joining us?"}</p>
             <div data-adj="rsvp-buttons" className="flex gap-3">
-              <button className={s.yes} disabled={busy || !guest} onClick={() => submit("Accepted")}>Joyfully Accept</button>
-              <button className={s.no} disabled={busy || !guest} onClick={() => submit("Declined")}>Regretfully Decline</button>
+              <button data-adj="rsvp-accept" className={s.yes} disabled={busy || !guest} onClick={() => submit("Accepted")}><Wording k="rsvp-accept">Joyfully Accept</Wording></button>
+              <button data-adj="rsvp-decline" className={s.no} disabled={busy || !guest} onClick={() => submit("Declined")}><Wording k="rsvp-decline">Regretfully Decline</Wording></button>
             </div>
           </>
         )}

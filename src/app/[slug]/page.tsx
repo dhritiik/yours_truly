@@ -1,3 +1,4 @@
+import { oneLine } from "@/lib/utils";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import WeddingPage from "./WeddingPage";
@@ -63,7 +64,7 @@ export async function generateMetadata({ params }: PageProps) {
   }
 
   return {
-    title: `${wedding.couple.bride} & ${wedding.couple.groom} – You're Invited!`,
-    description: `Join us in celebrating the ${wedding.occasion_label || "wedding"} of ${wedding.couple.bride} and ${wedding.couple.groom}. View the full invitation and RSVP.`,
+    title: `${oneLine(wedding.couple.bride)} & ${oneLine(wedding.couple.groom)} – You're Invited!`,
+    description: `Join us in celebrating the ${wedding.occasion_label || "wedding"} of ${oneLine(wedding.couple.bride)} and ${oneLine(wedding.couple.groom)}. View the full invitation and RSVP.`,
   };
 }

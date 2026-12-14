@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -11,12 +11,15 @@ import {
 import { useWedding } from "@/contexts/WeddingContext";
 import TemplatePicker from "./TemplatePicker";
 import PhonePreview from "./PhonePreview";
+import TextColor from "./TextColor";
+import NamesFont from "./NamesFont";
 import ImageUploader from "./ImageUploader";
 import SheetImportPanel from "./SheetImportPanel";
 import Link from "next/link";
 import { useCustomer } from "@/contexts/CustomerContext";
-import { EDITOR_SECTIONS, sectionHref, useEditorSection, useEditorEvent, type EditorSectionId } from "./editorSections";
+import { EDITOR_SECTIONS, sectionHref, useEditorSection, useEditorEvent, eventHref, type EditorSectionId } from "./editorSections";
 import { InvitationLayout, WeddingData, WeddingEvent, StoryCard, DressCode } from "@/lib/types";
+import { eventColors, fieldIds, textFields, wordingFields, type Selection } from "@/lib/invitationText";
 import { endOfDay } from "@/lib/expiry";
 
 // ---------- Small helpers ----------
@@ -47,9 +50,20 @@ function Label({ children }: { children: React.ReactNode }) {
   );
 }
 
-function TextInput({ value, onChange, placeholder, type = "text" }: {
+function TextInput({ value, onChange, placeholder, type = "text", multiline }: {
   value: string; onChange: (v: string) => void; placeholder?: string; type?: string;
+  /** Text shown on the invitation: Enter starts a new line there, so the box grows with it. */
+  multiline?: boolean;
 }) {
+  if (multiline) return (
+    <textarea
+      value={value}
+      rows={value.split("\n").length}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      className="block w-full min-h-10 resize-none rounded-lg border border-[#E8E0D8] bg-[#FDFBF7] px-3 py-2 font-sans text-sm text-[hsl(25,30%,12%)] outline-none transition-all focus:border-[hsl(43,75%,50%)] focus:ring-2 focus:ring-[hsl(43,75%,50%)]/15 placeholder:text-[hsl(25,10%,65%)]"
+    />
+  );
   return (
     <input
       type={type}
@@ -88,8 +102,9 @@ function Toggle({ checked, onChange, label, hint }: {
 }
 
 
-function EventsEditor({ wedding, updateEvent, addEvent, removeEvent, moveEvent, updateEventAmbientEffect, revertEventDescriptionToDefault, selectedId }: {
+function EventsEditor({ wedding, updateEvent, addEvent, removeEvent, moveEvent, updateEventAmbientEffect, revertEventDescriptionToDefault, replaceWedding, selectedId }: {
   wedding: WeddingData;
+  replaceWedding: (wedding: WeddingData) => void;
   /** Show only this event, opened (picked in the sidebar). Unknown/null → the full list. */
   selectedId?: string | null;
   updateEvent: (id: string, field: keyof WeddingEvent, val: WeddingEvent[keyof WeddingEvent]) => void;
@@ -160,29 +175,29 @@ function EventsEditor({ wedding, updateEvent, addEvent, removeEvent, moveEvent, 
                 className="overflow-hidden"
               >
                 <div className="p-3 space-y-2 border-t border-[#E8E0D8]">
-                  <div>
+                  <div data-field="events.event_group">
                     <Label>Group Title / Main Header (Optional)</Label>
-                    <TextInput value={event.event_group || ""} onChange={(v) => updateEvent(event.event_id, "event_group", v)} placeholder="e.g. Sangeet or Wedding Day" />
+                    <TextInput multiline value={event.event_group || ""} onChange={(v) => updateEvent(event.event_id, "event_group", v)} placeholder="e.g. Sangeet or Wedding Day" />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
-                    <div>
+                    <div data-field="events.event_name">
                       <Label>Sub-Event Name</Label>
-                      <TextInput value={event.event_name} onChange={(v) => updateEvent(event.event_id, "event_name", v)} placeholder="e.g. Mehndi" />
+                      <TextInput multiline value={event.event_name} onChange={(v) => updateEvent(event.event_id, "event_name", v)} placeholder="e.g. Mehndi" />
                     </div>
-                    <div>
+                    <div data-field="events.time_display">
                       <Label>Time Display</Label>
-                      <TextInput value={event.time_display} onChange={(v) => updateEvent(event.event_id, "time_display", v)} placeholder="7:00 PM" />
+                      <TextInput multiline value={event.time_display} onChange={(v) => updateEvent(event.event_id, "time_display", v)} placeholder="7:00 PM" />
                     </div>
                   </div>
-                  <div>
+                  <div data-field="events.date_display">
                     <Label>Date Display</Label>
-                    <TextInput value={event.date_display} onChange={(v) => updateEvent(event.event_id, "date_display", v)} placeholder="Sunday, 8th March" />
+                    <TextInput multiline value={event.date_display} onChange={(v) => updateEvent(event.event_id, "date_display", v)} placeholder="Sunday, 8th March" />
                   </div>
-                  <div>
+                  <div data-field="events.location_details">
                     <Label>Venue</Label>
-                    <TextInput value={event.location_details} onChange={(v) => updateEvent(event.event_id, "location_details", v)} placeholder="The Grand Palace, Mumbai" />
+                    <TextInput multiline value={event.location_details} onChange={(v) => updateEvent(event.event_id, "location_details", v)} placeholder="The Grand Palace, Mumbai" />
                   </div>
-                  <div>
+                  <div data-field="events.image_url">
                     <ImageUploader
                       label="Event Cover Photo"
                       value={event.image_url || ""}
@@ -195,7 +210,7 @@ function EventsEditor({ wedding, updateEvent, addEvent, removeEvent, moveEvent, 
                     <Label>Google Maps URL</Label>
                     <TextInput value={event.maps_url} onChange={(v) => updateEvent(event.event_id, "maps_url", v)} placeholder="https://maps.google.com/..." />
                   </div>
-                  <div>
+                  <div data-field="events.description">
                     <Label>Description</Label>
                     <div className="flex gap-2 items-start">
                       <textarea
@@ -217,10 +232,37 @@ function EventsEditor({ wedding, updateEvent, addEvent, removeEvent, moveEvent, 
                       )}
                     </div>
                   </div>
-                  <DressCodeEditor
-                    value={event.dress_code}
-                    onChange={(dc) => updateEvent(event.event_id, "dress_code", dc)}
-                  />
+                  <div data-field="events.parking_note">
+                    <Label>Parking Note (Optional)</Label>
+                    <TextInput multiline value={event.parking_note || ""} onChange={(v) => updateEvent(event.event_id, "parking_note", v)} placeholder="Valet parking at the main gate" />
+                  </div>
+                  <div className="space-y-2 rounded-xl border border-[#E8E0D8] p-3">
+                    <Label>Colours</Label>
+                    <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+                      {eventColors(wedding.template_id).map(([key, label]) => (
+                        <div key={key} className="font-sans text-xs">
+                          {label}
+                          {/* A group title is shared by the events under it */}
+                          <TextColor name={key} item={key === "event-group" && event.event_group ? wedding.events.filter((e) => e.event_group === event.event_group).map((e) => e.event_id).join(" ") : event.event_id} label={`${label} colour`} wedding={wedding} onChange={replaceWedding} />
+                        </div>
+                      ))}
+                    </div>
+                    {wedding.events.length > 1 && (
+                      <button type="button" className="font-sans text-xs text-blue-700"
+                        onClick={() => {
+                          if (window.confirm("Use this event's colours on every event? Colours chosen for the others are replaced."))
+                            replaceWedding({ ...wedding, events: wedding.events.map((e) => ({ ...e, colors: { ...event.colors } })) });
+                        }}>
+                        Use these colours on every event
+                      </button>
+                    )}
+                  </div>
+                  <div data-field="events.dress_label">
+                    <DressCodeEditor
+                      value={event.dress_code}
+                      onChange={(dc) => updateEvent(event.event_id, "dress_code", dc)}
+                    />
+                  </div>
                   <div>
                     <Label>Background Ambient Effect</Label>
                     <select 
@@ -291,8 +333,8 @@ function DressCodeEditor({ value, onChange }: { value?: DressCode; onChange: (v:
       {dc.enabled && (
         <>
           <div className="grid grid-cols-2 gap-2">
-            <div><Label>Heading</Label><TextInput value={dc.label || ""} onChange={(v) => set({ label: v })} placeholder="Dresscode" /></div>
-            <div><Label>Theme</Label><TextInput value={dc.theme || ""} onChange={(v) => set({ theme: v })} placeholder="Shades of Yellow" /></div>
+            <div><Label>Heading</Label><TextInput multiline value={dc.label || ""} onChange={(v) => set({ label: v })} placeholder="Dresscode" /></div>
+            <div><Label>Theme</Label><TextInput multiline value={dc.theme || ""} onChange={(v) => set({ theme: v })} placeholder="Shades of Yellow" /></div>
           </div>
           <div className="grid grid-cols-3 gap-2">
             {([["title_size", "Heading size"], ["text_size", "Text size"], ["swatch_size", "Circle size"]] as const).map(([k, l]) => (
@@ -395,13 +437,14 @@ const SIZES = [
   { label: "5XL", value: "text-5xl" },
 ];
 
-function TextThemeEditor({ title, data, onChange, onRevert }: { title: string; data?: { text: string; fontFamily: string; fontSize: string; color: string; isItalic: boolean; isCustomized?: boolean; }; onChange: (updates: any) => void; onRevert?: () => void; }) {
+function TextThemeEditor({ title, field, selected, data, onChange, onRevert }: { title: string; field: string; selected: boolean; data?: { text: string; fontFamily: string; fontSize: string; color: string; isItalic: boolean; isCustomized?: boolean; }; onChange: (updates: any) => void; onRevert?: () => void; }) {
   const defaultData = { text: "", fontFamily: "font-body", fontSize: "text-base", color: "text-black", isItalic: false };
   const val = data || defaultData;
-  const [expanded, setExpanded] = useState(false);
+  const [opened, setExpanded] = useState(false);
+  const expanded = opened || selected;
 
   return (
-    <div className="rounded-xl border border-[#E8E0D8] overflow-hidden">
+    <div data-field={field} className="rounded-xl border border-[#E8E0D8] overflow-hidden">
       <div onClick={() => setExpanded(!expanded)} className="w-full flex items-center justify-between px-3 py-2.5 bg-[#FDFBF7] hover:bg-[#F5EFE6] transition-colors cursor-pointer">
         <span className="font-sans text-xs font-semibold text-[hsl(25,30%,12%)]">{title}</span>
         <div className="flex items-center gap-2">
@@ -495,11 +538,30 @@ export default function InvitationEditor() {
     updateEventAmbientEffect,
     revertThemeTextToDefaults,
     revertEventDescriptionToDefault,
+    replaceWedding,
   } = useWedding();
 
   const updateLayout = useCallback((layout: InvitationLayout) => updateField("layout", layout), [updateField]);
   const section = useEditorSection();
   const eventId = useEditorEvent();
+  // Picked in the preview: its section opens here, with its fields outlined and in view.
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const handleSelect = useCallback((sel: Selection | null) => {
+    setSelection(sel);
+    const target = sel && fieldIds(sel.key)[0]?.split(".")[0];
+    if (!target) return;
+    const firstEvent = sel.item?.split(" ")[0];
+    const href = target === "events" && firstEvent ? eventHref(firstEvent) : sectionHref(target as EditorSectionId);
+    if (!href.endsWith(window.location.search)) router.replace(href, { scroll: false });
+  }, [router]);
+  const picked = selection ? fieldIds(selection.key).map((id) =>
+    `${id.startsWith("story.") && id !== "story.heading" && selection.item ? `[data-item=${JSON.stringify(selection.item)}] ` : ""}[data-field="${id}"]`).join() : "";
+  useEffect(() => {
+    if (!picked) return;
+    // Once the section has switched and its panel has finished opening.
+    const timer = setTimeout(() => document.querySelector(picked)?.scrollIntoView({ block: "center", behavior: "smooth" }), 350);
+    return () => clearTimeout(timer);
+  }, [selection, picked]);
   const [publishing, setPublishing] = useState(false);
   const [publishMsg, setPublishMsg] = useState<{ text: string; ok: boolean } | null>(null);
 
@@ -516,13 +578,6 @@ export default function InvitationEditor() {
     setTimeout(() => setPublishMsg(null), 5000);
   };
 
-  const updateBlessingFamily = (index: number, val: string) => {
-    const current = wedding?.couple?.blessing_families || ["The Bride's Family", "The Groom's Family"];
-    const next = [...current];
-    next[index] = val;
-    updateCouple("blessing_families", next);
-  };
-
   const [showTemplatePicker, setShowTemplatePicker] = useState(false);
   const endDate = endOfDay(wedding?.end_date);
 
@@ -537,6 +592,8 @@ export default function InvitationEditor() {
       </div>
     );
   }
+
+  const families = textFields(wedding, { key: "families", text: "" });
 
   return (
     <div className="h-[calc(100vh-0px)] lg:h-screen flex flex-col lg:flex-row overflow-hidden">
@@ -591,6 +648,7 @@ export default function InvitationEditor() {
 
         {/* Scrollable form */}
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+          {picked && <style>{`${picked}{outline:2px solid #2563eb;outline-offset:5px;border-radius:8px}`}</style>}
 
           {/* ── Fill from the customer's details form (admin only) ── */}
           {section === "import" && <>
@@ -601,14 +659,18 @@ export default function InvitationEditor() {
           {section === "couple" && <>
           <SectionCard title="Couple Details" icon={Sparkles}>
             <div className="grid grid-cols-2 gap-3">
-              <div>
+              <div data-field="couple.bride">
                 <Label>Partner 1 (Bride)</Label>
-                <TextInput value={wedding.couple.bride} onChange={(v) => updateCouple("bride", v)} placeholder="First name" />
+                <TextInput multiline value={wedding.couple.bride} onChange={(v) => updateCouple("bride", v)} placeholder="First name" />
               </div>
-              <div>
+              <div data-field="couple.groom">
                 <Label>Partner 2 (Groom)</Label>
-                <TextInput value={wedding.couple.groom} onChange={(v) => updateCouple("groom", v)} placeholder="First name" />
+                <TextInput multiline value={wedding.couple.groom} onChange={(v) => updateCouple("groom", v)} placeholder="First name" />
               </div>
+            </div>
+            <div>
+              <Label>Font of the Names</Label>
+              <NamesFont wedding={wedding} onChange={replaceWedding} />
             </div>
 
             <Toggle
@@ -619,30 +681,41 @@ export default function InvitationEditor() {
             />
 
             <div className="grid grid-cols-2 gap-3">
-              <div>
+              <div data-field="couple.bride_parents">
                 <Label>Bride's Parents</Label>
-                <TextInput value={wedding.couple.bride_parents || ""} onChange={(v) => updateCouple("bride_parents", v)} placeholder="Mr. & Mrs. Sharma" />
+                <TextInput multiline value={wedding.couple.bride_parents || ""} onChange={(v) => updateCouple("bride_parents", v)} placeholder="Mr. & Mrs. Sharma" />
+                <div className="mt-1.5"><TextColor name="bride-parents" wedding={wedding} onChange={replaceWedding} /></div>
               </div>
-              <div>
+              <div data-field="couple.groom_parents">
                 <Label>Groom's Parents</Label>
-                <TextInput value={wedding.couple.groom_parents || ""} onChange={(v) => updateCouple("groom_parents", v)} placeholder="Mr. & Mrs. Patel" />
+                <TextInput multiline value={wedding.couple.groom_parents || ""} onChange={(v) => updateCouple("groom_parents", v)} placeholder="Mr. & Mrs. Patel" />
+                <div className="mt-1.5"><TextColor name="groom-parents" wedding={wedding} onChange={replaceWedding} /></div>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label>Bride's Blessing Family Name</Label>
-                <TextInput value={wedding.couple.blessing_families?.[0] || "The Bride's Family"} onChange={(v) => updateBlessingFamily(0, v)} placeholder="The Bride's Family" />
-              </div>
-              <div>
-                <Label>Groom's Blessing Family Name</Label>
-                <TextInput value={wedding.couple.blessing_families?.[1] || "The Groom's Family"} onChange={(v) => updateBlessingFamily(1, v)} placeholder="The Groom's Family" />
-              </div>
+              {families.map((f, i) => (
+                <div key={f.id} data-field={f.id}>
+                  <Label>{i ? "Groom" : "Bride"}&apos;s Blessing Family Name</Label>
+                  <TextInput multiline value={f.value} onChange={(v) => replaceWedding(f.set(v))} placeholder={i ? "The Groom's Family" : "The Bride's Family"} />
+                  <div className="mt-1.5"><TextColor name={f.color!} wedding={wedding} onChange={replaceWedding} /></div>
+                </div>
+              ))}
             </div>
 
-            <div>
+            <div data-field="couple.signoff_names">
+              <Label>With Best Compliments (one name per line)</Label>
+              <textarea
+                value={(wedding.couple.signoff_names ?? []).join("\n")} rows={2}
+                onChange={(e) => updateCouple("signoff_names", e.target.value ? e.target.value.split("\n") : [])}
+                placeholder="Priya & Amit Shah"
+                className="w-full rounded-lg border border-[#E8E0D8] bg-[#FDFBF7] px-3 py-2 font-sans text-sm outline-none focus:border-[hsl(43,75%,50%)] focus:ring-2 focus:ring-[hsl(43,75%,50%)]/15"
+              />
+            </div>
+
+            <div data-field="couple.religious_header">
               <Label>Religious / Blessing Header</Label>
-              <TextInput value={wedding.religious_header || ""} onChange={(v) => updateField("religious_header", v)} placeholder="॥ श्री गणेशाय नमः ॥" />
+              <TextInput multiline value={wedding.religious_header || ""} onChange={(v) => updateField("religious_header", v)} placeholder="॥ श्री गणेशाय नमः ॥" />
               <div className="grid grid-cols-2 gap-3 mt-3">
                 <div>
                   <Label>Font Size</Label>
@@ -673,19 +746,23 @@ export default function InvitationEditor() {
               </div>
             </div>
 
-            <Toggle
-              checked={!!wedding.rsvp_enabled}
-              onChange={(v) => updateField("rsvp_enabled", v)}
-              label="Enable RSVP"
-              hint="Adds an RSVP section to the invite. Responses appear in the Guest List."
-            />
+            <div data-field="couple.rsvp_enabled">
+              <Toggle
+                checked={!!wedding.rsvp_enabled}
+                onChange={(v) => updateField("rsvp_enabled", v)}
+                label="Enable RSVP"
+                hint="Adds an RSVP section to the invite. Responses appear in the Guest List."
+              />
+            </div>
 
-            <Toggle
-              checked={wedding.show_seat_counts !== false}
-              onChange={(v) => updateField("show_seat_counts", v)}
-              label="Show seats per event"
-              hint="Shows each guest how many seats are reserved for them at every event."
-            />
+            <div data-field="couple.show_seat_counts">
+              <Toggle
+                checked={wedding.show_seat_counts !== false}
+                onChange={(v) => updateField("show_seat_counts", v)}
+                label="Show seats per event"
+                hint="Shows each guest how many seats are reserved for them at every event."
+              />
+            </div>
 
             <div>
               <Label>Occasion Label</Label>
@@ -726,24 +803,40 @@ export default function InvitationEditor() {
           <SectionCard title="Typography & Storyline" icon={Type}>
              <div className="space-y-2">
                 <TextThemeEditor 
-                  title="Grace & Blessings Intro" 
+                  title="Grace & Blessings Intro"
+                  field="texts.blessing_intro" selected={selection?.key === "blessing-intro"}
                   data={wedding.theme_texts?.blessing_intro} 
                   onChange={(d) => updateThemeText("blessing_intro", d)}
                   onRevert={() => revertThemeTextToDefaults("blessing_intro")}
                 />
                 <TextThemeEditor 
-                  title="Main Invitation Paragraph" 
+                  title="Main Invitation Paragraph"
+                  field="texts.main_invite" selected={selection?.key === "main-invite"}
                   data={wedding.theme_texts?.main_invite} 
                   onChange={(d) => updateThemeText("main_invite", d)}
                   onRevert={() => revertThemeTextToDefaults("main_invite")}
                 />
                 <TextThemeEditor 
-                  title="Closing Message" 
+                  title="Closing Message"
+                  field="texts.closing_message" selected={selection?.key === "closing-message"}
                   data={wedding.theme_texts?.closing_message} 
                   onChange={(d) => updateThemeText("closing_message", d)}
                   onRevert={() => revertThemeTextToDefaults("closing_message")}
                 />
              </div>
+          </SectionCard>
+
+          <SectionCard title="Other Lines" icon={Type}>
+            <p className="font-sans text-xs text-muted-foreground">
+              Lines that come with the design, such as &quot;We cordially invite&quot;. Turn on <strong>Adjust &amp; edit text</strong> above
+              the preview and click one to change it. Lines you changed stay listed here.
+            </p>
+            {wordingFields(wedding, selection).map((f) => (
+              <div key={f.id} data-field={f.id}>
+                <Label>{f.label}</Label>
+                <TextInput multiline value={f.value} onChange={(v) => replaceWedding(f.set(v))} placeholder={f.placeholder} />
+              </div>
+            ))}
           </SectionCard>
 
           </>}
@@ -795,6 +888,7 @@ export default function InvitationEditor() {
           <SectionCard title="Celebration Events" icon={Calendar}>
              <EventsEditor 
                 wedding={wedding} 
+                replaceWedding={replaceWedding}
                 updateEvent={updateEvent} 
                 addEvent={addEvent} 
                 removeEvent={removeEvent} 
@@ -826,9 +920,9 @@ export default function InvitationEditor() {
             />
             {wedding.story_enabled && (
               <>
-                <div>
+                <div data-field="story.heading">
                   <Label>Section Heading</Label>
-                  <TextInput value={wedding.story_heading || ""} onChange={(v) => updateField("story_heading", v)} placeholder="Our Story" />
+                  <TextInput multiline value={wedding.story_heading || ""} onChange={(v) => updateField("story_heading", v)} placeholder="Our Story" />
                 </div>
                 {(wedding.story_cards ?? []).map((card, i, arr) => {
                   const setCards = (next: StoryCard[]) => updateField("story_cards", next);
@@ -838,7 +932,7 @@ export default function InvitationEditor() {
                     const n = [...arr]; [n[i], n[j]] = [n[j], n[i]]; setCards(n);
                   };
                   return (
-                    <div key={card.id} className="rounded-xl border border-[#E8E0D8] p-3 space-y-2 bg-[#FDFBF7]">
+                    <div key={card.id} data-item={card.id} className="rounded-xl border border-[#E8E0D8] p-3 space-y-2 bg-[#FDFBF7]">
                       <div className="flex items-center justify-between">
                         <p className="font-sans text-xs font-semibold text-[hsl(25,30%,12%)]">Card {i + 1}</p>
                         <div className="flex items-center gap-1">
@@ -848,8 +942,8 @@ export default function InvitationEditor() {
                         </div>
                       </div>
                       <div className="grid grid-cols-2 gap-3">
-                        <div><Label>Date</Label><TextInput value={card.date} onChange={(v) => patch({ date: v })} placeholder="June 2019" /></div>
-                        <div><Label>Title (optional)</Label><TextInput value={card.title || ""} onChange={(v) => patch({ title: v })} placeholder="How We Met" /></div>
+                        <div data-field="story.date"><Label>Date</Label><TextInput multiline value={card.date} onChange={(v) => patch({ date: v })} placeholder="June 2019" /></div>
+                        <div data-field="story.title"><Label>Title (optional)</Label><TextInput multiline value={card.title || ""} onChange={(v) => patch({ title: v })} placeholder="How We Met" /></div>
                       </div>
                       <ImageUploader
                         label="Photo"
@@ -858,7 +952,7 @@ export default function InvitationEditor() {
                         hint="Portrait photo works best (4:5)."
                         previewHeight={120}
                       />
-                      <div>
+                      <div data-field="story.description">
                         <Label>Description</Label>
                         <textarea
                           value={card.description}
@@ -893,13 +987,15 @@ export default function InvitationEditor() {
               hint="Full-screen background on the hero section. Recommended: 1200×800px JPG/PNG."
               previewHeight={160}
             />
-            <ImageUploader
-              label="Custom Logo / Monogram"
-              value={wedding.assets.logo_image}
-              onUpload={(url) => updateField("assets", { ...wedding.assets, logo_image: url })}
-              hint="Shown above the couple's names. PNG with transparent background, ~400×400px."
-              previewHeight={120}
-            />
+            <div data-field="media.logo_image">
+              <ImageUploader
+                label="Custom Logo / Monogram"
+                value={wedding.assets.logo_image}
+                onUpload={(url) => updateField("assets", { ...wedding.assets, logo_image: url })}
+                hint="Shown above the couple's names. PNG with transparent background, ~400×400px."
+                previewHeight={120}
+              />
+            </div>
             <ImageUploader
               label="🌸 Global Particle Image (Optional)"
               value={wedding.assets.ambient_particle_url || ""}
@@ -958,7 +1054,7 @@ export default function InvitationEditor() {
 
       {/* ── Right panel: Phone preview ── */}
       <div className="hidden lg:flex flex-1 bg-[#F5EFE6] min-w-0 items-center justify-center p-6">
-        <PhonePreview wedding={wedding} onLayoutChange={updateLayout} />
+        <PhonePreview wedding={wedding} onLayoutChange={updateLayout} onChange={replaceWedding} selection={selection} onSelect={handleSelect} />
       </div>
     </div>
   );

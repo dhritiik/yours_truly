@@ -14,6 +14,7 @@ import { useCallback, useState } from "react";
 import { motion, AnimatePresence, type PanInfo } from "framer-motion";
 import type { WeddingData, StoryCard } from "@/lib/types";
 import { cldImagePreset } from "@/lib/cloudinary";
+import { Wording } from "@/components/Wording";
 
 type Variant = "classic" | "royal" | "lotus" | "rose" | "zardozi" | "haveli" | "peacock" | "rajwada" | "baraat" | "eternity";
 
@@ -195,13 +196,13 @@ export default function StorySection({ wedding, variant = "classic" }: {
 
   return (
     <section id="story" className={t.section} aria-roledescription="carousel" aria-label="Our story">
-      <div className="container max-w-5xl mx-auto px-4 sm:px-6 relative z-10">
+      <div data-item={active.id} className="container max-w-5xl mx-auto px-4 sm:px-6 relative z-10">
         <motion.div
           className="text-center mb-8 md:mb-12"
           initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }} transition={{ duration: 0.7 }}
         >
-          <p data-adj="story-eyebrow" className={`${t.eyebrow} mb-2`}>How It All Began</p>
+          <p data-adj="story-eyebrow" className={`${t.eyebrow} mb-2`}><Wording k="story-eyebrow">How It All Began</Wording></p>
           <h2 data-adj="story-heading" className={t.heading}>{wedding.story_heading || "Our Story"}</h2>
         </motion.div>
 
@@ -307,7 +308,7 @@ export default function StorySection({ wedding, variant = "classic" }: {
               />
             ))}
           </div>
-          {cards.length > 1 && <p data-adj="story-hint" className={t.hint}>Swipe to continue the story</p>}
+          {cards.length > 1 && <p data-adj="story-hint" className={t.hint}><Wording k="story-hint">Swipe to continue the story</Wording></p>}
         </div>
       </div>
     </section>

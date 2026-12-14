@@ -1,5 +1,6 @@
 "use client";
 
+import { oneLine } from "@/lib/utils";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { doc, getDoc, setDoc, deleteField } from "firebase/firestore";
 import { publishGuestList, expiryStamp, guestsSyncMark } from "@/lib/guestService";
@@ -12,13 +13,14 @@ import { getAuth } from "firebase/auth";
 import { getDefaultDescriptionForEvent, getDefaultAmbientEffectForEvent, DEFAULT_THEME_TEXTS } from "@/lib/defaults";
 import { withBasePath } from "@/lib/basePath";
 
-const sanitizeSlug = (value: string) =>
+// While typing: a "-" or "_" at the end stays, or it could never be typed. Publish trims it.
+const typedSlug = (value: string) =>
   value
     .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9-]/g, "-")
+    .replace(/[^a-z0-9_-]/g, "-")
     .replace(/--+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    .replace(/^[-_]+/, "");
+const sanitizeSlug = (value: string) => typedSlug(value.trim()).replace(/[-_]+$/, "");
 
 // Default draft state for a brand-new customer record
 function createDefaultWedding(customerId: string): WeddingData {
@@ -224,7 +226,7 @@ export function useInvitationStore(customerId: string | null) {
       if (!prev) return prev;
       const normalizedValue =
         field === "slug" && typeof value === "string"
-          ? (sanitizeSlug(value) as WeddingData[K])
+          ? (typedSlug(value) as WeddingData[K])
           : value;
       const next = { ...prev, [field]: normalizedValue };
       saveToFirestore(next);
@@ -335,7 +337,7 @@ export function useInvitationStore(customerId: string | null) {
     try {
       const normalizedSlug = sanitizeSlug(wedding.slug);
       if (!normalizedSlug) {
-        return { success: false, error: "Please enter a valid slug using letters, numbers, or hyphens." };
+        return { success: false, error: "Please enter a valid slug using letters, numbers, hyphens or underscores." };
       }
       // /report/{token} is the shared report page and /preview-frame the editor's preview — a wedding there would be unreachable.
       if (normalizedSlug === "report" || normalizedSlug === "preview-frame") {
@@ -418,8 +420,8 @@ export function useInvitationStore(customerId: string | null) {
       await saveReport(normalizedSlug, {
         customer_id: customerId,
         created_by: getAuth().currentUser?.uid ?? "",
-        bride_name: wedding.couple.bride,
-        groom_name: wedding.couple.groom,
+        bride_name: oneLine(wedding.couple.bride),
+        groom_name: oneLine(wedding.couple.groom),
         end_date: wedding.end_date?.trim() ?? "",
         expires_at: expireAt?.toISOString() ?? "",
         // Names are kept here so the report still labels events after

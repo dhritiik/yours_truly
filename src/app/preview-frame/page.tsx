@@ -10,7 +10,10 @@
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import AdjustOverlay from "@/components/dashboard/AdjustOverlay";
-import { getAdjustment, layoutCss, setAdjustment } from "@/lib/layoutAdjust";
+import { WordingProvider } from "@/components/Wording";
+import type { Selection } from "@/lib/invitationText";
+import InvitationStyle from "@/components/InvitationStyle";
+import { getAdjustment, setAdjustment } from "@/lib/layoutAdjust";
 import type { Guest, LayoutAdjustment, LayoutDevice, WeddingData } from "@/lib/types";
 
 // Lazy-load templates to avoid server-side issues
@@ -56,7 +59,7 @@ export interface PreviewMessage {
 /** Frame → dashboard. */
 export type PreviewReply =
   | { type: "yt-ready" }
-  | { type: "yt-select"; key: string | null }
+  | { type: "yt-select"; selection: Selection | null }
   | { type: "yt-adjust"; key: string; value: LayoutAdjustment };
 
 const reply = (message: PreviewReply) => window.parent.postMessage(message, window.location.origin);
@@ -105,13 +108,15 @@ export default function PreviewFrame() {
 
   return (
     <>
-      <style>{layoutCss(layout, template)}</style>
-      <TemplateRenderer wedding={wedding} guest={guest} />
+      <InvitationStyle wedding={{ ...wedding, layout }} />
+      <WordingProvider value={wedding.wording}>
+        <TemplateRenderer wedding={wedding} guest={guest} />
+      </WordingProvider>
       {adjust && (
         <AdjustOverlay
           selected={selected}
           valueOf={(key) => getAdjustment(layout, template, device, key)}
-          onSelect={(key) => reply({ type: "yt-select", key })}
+          onSelect={(selection) => reply({ type: "yt-select", selection })}
           onLive={(key, value) => setLive({ key, value })}
           onCommit={(key, value) => reply({ type: "yt-adjust", key, value })}
         />

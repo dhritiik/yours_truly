@@ -2,18 +2,19 @@
 
 /**
  * Direct editing inside the preview frame: drag an element to move it, drag its corner or
- * pinch on a trackpad to resize it. Works on anything a template marks with data-adj.
+ * pinch on a trackpad to resize it, drag an event card's bottom edge to lengthen it. Works on anything a template marks with data-adj.
  * Clicking the selected element again picks the one underneath (logos have wide clear edges).
  */
 
 import { useEffect, useRef } from "react";
+import type { Selection } from "@/lib/invitationText";
 import { cleanAdjustment, unitPx } from "@/lib/layoutAdjust";
 import type { LayoutAdjustment } from "@/lib/types";
 
 interface AdjustOverlayProps {
   selected: string | null;
   valueOf: (key: string) => LayoutAdjustment;
-  onSelect: (key: string | null) => void;
+  onSelect: (selection: Selection | null) => void;
   onLive: (key: string, value: LayoutAdjustment) => void;
   onCommit: (key: string, value: LayoutAdjustment) => void;
 }
@@ -22,10 +23,17 @@ const STYLE = `
 [data-adj]{cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
 [data-adj]:hover{outline:2px dashed #2563eb;outline-offset:2px}`;
 
+/** Has a fill of its own (buttons, the pill behind an event's name), whose colour can be changed too. */
+const isFilled = (el: HTMLElement) => {
+  const { backgroundColor, backgroundImage } = getComputedStyle(el);
+  return backgroundImage !== "none" || !/^(transparent|rgba\(.*, 0\))$/.test(backgroundColor);
+};
+
 export default function AdjustOverlay(props: AdjustOverlayProps) {
   const latest = useRef(props);
   const boxRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<HTMLDivElement>(null);
+  const lengthRef = useRef<HTMLDivElement>(null);
   // The element clicked: one key can match several (every event card has an "event-name").
   const target = useRef<HTMLElement | null>(null);
 
@@ -56,10 +64,28 @@ export default function AdjustOverlay(props: AdjustOverlayProps) {
     };
     const select = (el: HTMLElement | null) => {
       target.current = el;
-      latest.current.onSelect(el?.dataset.adj ?? null);
+      latest.current.onSelect(el && {
+        key: el.dataset.adj!,
+        item: el.closest<HTMLElement>("[data-item]")?.dataset.item,
+        text: el.textContent.trim(),
+        filled: isFilled(el),
+        photos: [el, ...el.querySelectorAll("img")].filter((x) => x instanceof HTMLImageElement).map((img) => ({
+          src: img.src,
+          ratio: getComputedStyle(img).objectFit === "cover" && img.clientHeight ? img.clientWidth / img.clientHeight : null,
+        })),
+      });
     };
-    const onUp = () => {
-      if (gesture && !value && next) select(next);
+    const onUp = (e: PointerEvent) => {
+      if (gesture && !value && next) {
+        // A second click on a bare event card reaches the invite, so the cards that flip still do.
+        // Passed on by hand: after the pointer capture below, the browser's own click goes to the page instead.
+        if (next === target.current && next.dataset.adj === "event-card") {
+          handled = false;
+          (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.click();
+          handled = true;
+        }
+        select(next);
+      }
       commit();
     };
 
@@ -67,9 +93,10 @@ export default function AdjustOverlay(props: AdjustOverlayProps) {
       if (e.button !== 0) return;
       commit(); // a pinch still waiting for its timer
       const resizing = e.target === handleRef.current && !!target.current;
-      const stack = resizing ? [] : under(e.clientX, e.clientY);
+      const lengthening = e.target === lengthRef.current && !!target.current;
+      const stack = resizing || lengthening ? [] : under(e.clientX, e.clientY);
       const again = latest.current.selected && target.current ? stack.indexOf(target.current) : -1;
-      const el = resizing || again >= 0 ? target.current : stack[0];
+      const el = resizing || lengthening || again >= 0 ? target.current : stack[0];
       next = again >= 0 ? stack[(again + 1) % stack.length] : null;
       handled = !!el;
       if (!el) return select(null); // blank area: taps reach the invite
@@ -87,8 +114,15 @@ export default function AdjustOverlay(props: AdjustOverlayProps) {
         const startReach = Math.max(reach(e), 1);
         gesture = (p) => ({ ...start, s: start.s * (reach(p) / startReach) });
       } else {
-        const unit = unitPx(window.innerWidth);
-        gesture = (p) => ({ ...start, x: start.x + (p.clientX - clientX) / unit, y: start.y + (p.clientY - clientY) / unit });
+        let unit = unitPx(window.innerWidth);
+        // Inside something resized (a name in the guest line, a line on an event card), that size stretches this move too.
+        for (let group = el.parentElement; group; group = group.parentElement) {
+          const { zoom, scale } = getComputedStyle(group);
+          unit *= (parseFloat(zoom) || 1) * (parseFloat(scale) || 1);
+        }
+        gesture = lengthening
+          ? (p) => ({ ...start, h: (start.h ?? 0) + (p.clientY - clientY) / unit / start.s })
+          : (p) => ({ ...start, x: start.x + (p.clientX - clientX) / unit, y: start.y + (p.clientY - clientY) / unit });
       }
       document.documentElement.setPointerCapture(e.pointerId); // keep following outside the frame
     };
@@ -121,7 +155,8 @@ export default function AdjustOverlay(props: AdjustOverlayProps) {
       const box = boxRef.current;
       if (!box) return;
       const { selected } = latest.current;
-      if (selected && (!target.current?.isConnected || target.current.dataset.adj !== selected))
+      // Only when React replaced it: until the dashboard confirms a click, `selected` still names the previous element.
+      if (selected && !target.current?.isConnected)
         target.current = document.querySelector<HTMLElement>(`[data-adj="${selected}"]`);
       const r = selected ? target.current?.getBoundingClientRect() : undefined;
       box.style.display = r ? "block" : "none";
@@ -160,6 +195,13 @@ export default function AdjustOverlay(props: AdjustOverlayProps) {
           className="absolute -right-3 -bottom-3 h-6 w-6 rounded-full border-2 border-white bg-blue-600 shadow pointer-events-auto cursor-nwse-resize"
           style={{ touchAction: "none" }}
         />
+        {props.selected === "event-card" && (
+          <div
+            ref={lengthRef} title="Drag to make the cards longer"
+            className="absolute -bottom-2.5 left-1/2 -ml-8 h-5 w-16 rounded-full border-2 border-white bg-blue-600 shadow pointer-events-auto cursor-ns-resize"
+            style={{ touchAction: "none" }}
+          />
+        )}
       </div>
     </>
   );

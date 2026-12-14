@@ -25,7 +25,8 @@ import { useSearchParams } from "next/navigation";
 import { doc, getDoc, collection, query, where, getDocs } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { WeddingData, Guest } from "@/lib/types";
-import { layoutCss } from "@/lib/layoutAdjust";
+import InvitationStyle from "@/components/InvitationStyle";
+import { WordingProvider } from "@/components/Wording";
 import { readCachedGuest, writeCachedGuest } from "@/lib/guestCache";
 import dynamic from "next/dynamic";
 
@@ -275,10 +276,10 @@ export default function WeddingPage({ wedding, guestSlug, linkKey }: WeddingPage
   }
 
   return (
-    <>
-      <style>{layoutCss(wedding.layout, wedding.template_id)}</style>
+    <WordingProvider value={wedding.wording}>
+      <InvitationStyle wedding={wedding} />
       <Template wedding={wedding} guest={guest} />
-    </>
+    </WordingProvider>
   );
 }
 

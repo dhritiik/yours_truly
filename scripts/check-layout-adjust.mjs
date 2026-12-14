@@ -1,6 +1,6 @@
 // Self-check for src/lib/layoutAdjust.ts — run: node scripts/check-layout-adjust.mjs
 import assert from "node:assert/strict";
-import { cleanAdjustment, getAdjustment, layoutCss, setAdjustment, unitPx } from "../src/lib/layoutAdjust.ts";
+import { cleanAdjustment, getAdjustment, layoutCss, setAdjustment, topLayer, unitPx } from "../src/lib/layoutAdjust.ts";
 
 const T = "RoseCourt_v1";
 const at = (l, d, t = T) => getAdjustment(l, t, d, "hero-logo");
@@ -28,4 +28,17 @@ assert.equal(layoutCss(setAdjustment(undefined, T, "phone", "event-art", { x: 3,
 assert.equal(layoutCss({ [T]: { phone: { 'x"]{}</style><script>': { x: 1, y: 1, s: 1 } } } }, T), "");
 assert.deepEqual(cleanAdjustment({ x: "1;}", y: Infinity, s: 99 }), { x: 0, y: 0, s: 3 });
 assert.deepEqual([unitPx(390), unitPx(1280)], [3.9, 4.8]);
+
+// Brought to the front: above the last one, kept when moved, absent when never asked for.
+const front = setAdjustment(undefined, T, "phone", "hero-logo", { x: 0, y: 0, s: 1, z: topLayer(undefined, T) });
+assert.deepEqual([at(front, "desktop").z, topLayer(front, T), topLayer(front, "LotusLake_v1")], [1, 2, 1]);
+assert.match(layoutCss(front, T), /\[data-adj="hero-logo"\]\{z-index:1\}/);
+assert.deepEqual([cleanAdjustment({ z: 999 }).z, "z" in cleanAdjustment({ z: "1;}" })], [15, false]);
+
+// Longer event cards: never shorter than their text, and a bigger screen can go back to the design's length.
+let c = setAdjustment(undefined, T, "phone", "event-card", { x: 0, y: 0, s: 1, h: 40 });
+assert.match(layoutCss(c, T), /\[data-panel\]::before.*\{--more:calc\(min\(1vw, 4\.8px\)\*40\)\}/);
+c = setAdjustment(c, T, "desktop", "event-card", { x: 0, y: 0, s: 1, h: 0 });
+assert.match(layoutCss(c, T), /min-width:1024px\)\{\[data-adj="event-card"\]\{--more:calc\(min\(1vw, 4\.8px\)\*0\)/);
+assert.deepEqual([cleanAdjustment({ h: -5 }), cleanAdjustment({ h: 999 }).h], [{ x: 0, y: 0, s: 1 }, 200]);
 console.log("layout adjust ok");

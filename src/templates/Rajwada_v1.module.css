@@ -66,7 +66,7 @@
 .rod::before { content: ""; position: absolute; inset: calc(var(--w) * .404) 0 calc(var(--w) * .434); background: var(--rod-mid) top / 100% calc(var(--w) * .12) round; }
 .banner { transform-origin: 0 50%; transform: rotateY(96deg); transition: transform 1.7s cubic-bezier(.2, 1.15, .4, 1); }
 .open .banner { transform: none; }
-.frame { position: relative; min-height: calc(var(--w) * 1.5); display: grid; background: var(--banner-top) top / 100% auto no-repeat, var(--banner-bottom) bottom / 100% auto no-repeat; filter: drop-shadow(0 12px 22px #7a5a3c40); }
+.frame { position: relative; min-height: calc(var(--w) * 1.5 + var(--more, 0px)); display: grid; background: var(--banner-top) top / 100% auto no-repeat, var(--banner-bottom) bottom / 100% auto no-repeat; filter: drop-shadow(0 12px 22px #7a5a3c40); }
 .frame::before { content: ""; position: absolute; inset: calc(var(--w) * .619) 0 calc(var(--w) * .579); background: var(--banner-mid) top / 100% calc(var(--w) * .15) round; }
 .content { position: relative; align-self: center; padding: calc(var(--w) * .25) calc(var(--w) * .13) calc(var(--w) * .34); text-align: center; overflow-wrap: anywhere; }
 .content:not(:has(.map)) { padding-bottom: calc(var(--w) * .48); } /* keep text clear of the corner flowers */
