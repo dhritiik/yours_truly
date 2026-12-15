@@ -211,7 +211,7 @@ export default function PhonePreview({ wedding, onLayoutChange, onChange, select
           )}
           <p className="text-[11px] text-muted-foreground">
             {device === "phone"
-              ? "Phone changes also apply to tablet and desktop, until you adjust those separately."
+              ? "Phone changes also apply to tablet and desktop, until you adjust those separately. The cover is separate on each."
               : `These changes apply to ${device === "tablet" ? "tablet and desktop" : "desktop only"}. Phones keep their own layout.`}
             {" "}Moving, sizing and length apply to every event or story card.
           </p>

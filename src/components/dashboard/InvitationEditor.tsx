@@ -20,6 +20,8 @@ import { useCustomer } from "@/contexts/CustomerContext";
 import { EDITOR_SECTIONS, sectionHref, useEditorSection, useEditorEvent, eventHref, type EditorSectionId } from "./editorSections";
 import { InvitationLayout, WeddingData, WeddingEvent, StoryCard, DressCode } from "@/lib/types";
 import { eventColors, fieldIds, textFields, wordingFields, type Selection } from "@/lib/invitationText";
+import { auth } from "@/lib/firebase";
+import { refreshInvites } from "@/app/actions";
 import { endOfDay } from "@/lib/expiry";
 
 // ---------- Small helpers ----------
@@ -569,9 +571,15 @@ export default function InvitationEditor() {
     setPublishing(true);
     setPublishMsg(null);
     const result = await publishInvitation();
+    // Also when nothing changed: an earlier refresh may have failed. The publish itself is done either way.
+    const refreshed = result.success && await auth.currentUser!.getIdToken().then(refreshInvites).then(() => true, (e) => {
+      console.error("Live page not refreshed", e);
+      return false;
+    });
     setPublishing(false);
     if (result.success) {
-      setPublishMsg({ text: result.changed ? `Live at /${result.slug || wedding?.slug} ✓` : "Already up to date ✓", ok: true });
+      const text = result.changed ? `Live at /${result.slug || wedding?.slug} ✓` : "Already up to date ✓";
+      setPublishMsg({ text: refreshed ? text : `${text} Guests may see the old version for a few minutes.`, ok: true });
     } else {
       setPublishMsg({ text: result.error ?? "Publish failed", ok: false });
     }

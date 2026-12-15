@@ -515,7 +515,7 @@ Covered in §9.3, §9.5 and `../INVITE_EXPIRY_AND_REPORTS.md`. Past the end date
 | Mechanism | Where | Effect |
 |---|---|---|
 | ISR `revalidate = 300` | all `[slug]` routes | Pages rebuild at most every 5 min |
-| `unstable_cache` (300 s, tag `wedding-data`) | `getWeddingData` | One Firestore read per slug per 5 min, shared by page + metadata + all guest routes |
+| `unstable_cache` (300 s, tag `wedding-data`) | `getWeddingData` | One Firestore read per slug per 5 min or Publish, shared by page + metadata + all guest routes |
 | Dynamic template imports (`ssr:false`) | WeddingPage, preview-frame | Only the chosen template's JS loads |
 | Guest localStorage cache (60 days, keyed by `link_key`) | `guestCache.ts` | Repeat visits make zero guest reads |
 | Debounced draft save (4 s) + dirty flag | `useInvitationStore` | One write per pause, none if unchanged |
@@ -557,6 +557,20 @@ There is no unit-test framework. The rules have no automated tests.
 ---
 
 ## 13. Change log
+
+### Unreleased (2026-12-15): resized elements no longer overlap on iPhones
+- **What was wrong:** resizing in the preview uses CSS `zoom`, and iPhones apply it differently: the logo kept its original size, text inside a resized group was not resized, and moves landed too short. So an adjusted invite overlapped on iPhones while Chrome and the preview looked right. All templates.
+- **Fix:** on Apple browsers the live invite no longer uses `zoom`. `src/lib/appleZoom.ts`, started by `WeddingPage`, sets the resulting sizes and moves directly. Chrome, Android and the dashboard preview are unchanged.
+- **Limit:** iPhones older than iOS 16.4 still use `zoom`.
+- **Tested:** the overlap was reproduced in the Mac's WebKit with its "evaluation time zoom" setting off, and is gone with the fix; positions match Chrome on SaloniJay, Rose Court and Zardozi. **Not tested:** a real iPhone.
+- **Rules changed?** No. **Env vars added?** None. **Data migration / republish needed?** No.
+
+### Unreleased (2026-12-15): new version shows at once, and laptops keep their own cover
+- **Publish now refreshes the live invite at once.** Guests could get the previous version for 5 minutes, and the first visitor after that too, The editor calls `refreshInvites()` (`src/app/actions.ts`), which checks that the caller is an admin and clears the `wedding-data` cache tag. If that fails, the publish still counts and the editor says guests may see the old version for a few minutes. Pages already open need a reload.
+- **Phone adjustments to the cover (`hero-*`, `scroll-hint`) no longer apply to tablet and desktop** (`ownCover` in `layoutAdjust.ts`). The type and logo are much larger there, so a phone's moves pushed the logo off the top. Everything below the cover still inherits.
+- **Check after deploying:** published invites whose cover was adjusted only for phones go back to the designed cover on tablets and laptops.
+- **Rules changed?** No. **Env vars added?** None, but `FIREBASE_SERVICE_ACCOUNT` is now also needed for the refresh. **Data migration / republish needed?** No.
+- **Not tested:** the refresh with a real admin login.
 
 ### Unreleased (2026-12-15): Publish sends only what changed
 - **What changed:** Publish compares the draft with the live docs and writes only the fields that were added, changed or removed. Re-sync guests does the same per guest. If nothing differs, the editor says "Already up to date".
@@ -804,7 +818,7 @@ For 350 guests, counted from the code:
 Found while writing this doc. Each needs a decision or a fix.
 
 1. **🔴 Security (uncommitted change):** public guest docs are keyed by the **guessable** guest slug (`priya-aunty`), `get` is open to anyone, and **the doc itself contains `link_key`**. Anyone who guesses `/{slug}` + a name can read that guest's doc, including the secret, their events, seats and personal note, and can RSVP for them. The `link_key` check runs in the browser only. v2.2's `{link_key}_{guest_slug}` id fixed this; the working tree undoes it. To keep slug ids safely, at least stop writing `link_key` (and `guest_token`) to the public doc and enforce the secret elsewhere.
-2. **On-demand revalidation doesn't exist.** `[slug]/page.tsx` mentions `/api/revalidate?slug=` and `getWeddingData` mentions `revalidateTag`, but neither is implemented (there is no `src/app/api/`). After a republish or Delete data, visitors can see stale content for up to 5 min.
+2. ~~On-demand revalidation doesn't exist.~~ Fixed: Publish calls `refreshInvites()` (`src/app/actions.ts`).
 3. **Legacy `?t=` links without `gid`** query the guest collection (`getDocs` with `where`). That is a `list`, which is admin-only now, so those links no longer personalize.
 4. **Deleting a customer** (Customers page) deletes only the root doc. The draft, guests, live wedding, archive and report stay behind. Run Insights → Delete data first.
 5. **`isAdmin()` costs a read** on every rule evaluation that uses it. Custom auth claims would avoid that.

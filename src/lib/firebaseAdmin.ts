@@ -1,7 +1,8 @@
 /**
  * Server-only Firestore with admin rights — bypasses firestore.rules.
- * Used ONLY by the public /report/{token} page, so a couple can see their
- * report without the report collection being readable by everyone.
+ * Used by the public /report/{token} page, so a couple can see their report
+ * without the report collection being readable by everyone, and by
+ * refreshInvites() (src/app/actions.ts) to check the caller is an admin.
  *
  * Needs env FIREBASE_SERVICE_ACCOUNT = the JSON key of the READ-ONLY account
  * report-share-reader@… (role Cloud Datastore Viewer), pasted as one line.

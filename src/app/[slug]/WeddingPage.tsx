@@ -27,6 +27,7 @@ import { db } from "@/lib/firebase";
 import { WeddingData, Guest } from "@/lib/types";
 import InvitationStyle from "@/components/InvitationStyle";
 import { phoneViewport } from "@/lib/layoutAdjust";
+import { needsAppleZoom, startAppleZoom } from "@/lib/appleZoom";
 import { WordingProvider } from "@/components/Wording";
 import { readCachedGuest, writeCachedGuest } from "@/lib/guestCache";
 import dynamic from "next/dynamic";
@@ -135,6 +136,10 @@ export default function WeddingPage({ wedding, guestSlug, linkKey }: WeddingPage
     portrait.addEventListener("change", fit);
     return () => portrait.removeEventListener("change", fit);
   }, []);
+
+  useEffect(() => {
+    if (needsAppleZoom()) return startAppleZoom(wedding.layout, wedding.template_id);
+  }, [wedding.layout, wedding.template_id]);
 
   useEffect(() => {
     // Expired: no guest docs left to read (and rules deny them) — skip the reads.

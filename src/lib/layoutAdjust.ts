@@ -8,7 +8,7 @@ import type { InvitationLayout, LayoutAdjustment, LayoutDevice, WeddingData } fr
 
 type TemplateId = WeddingData["template_id"];
 
-/** Smallest first: each device inherits the one before it until it is adjusted itself. */
+/** Smallest first: each device inherits the one before it until it is adjusted itself. Except the cover, see ownCover. */
 export const DEVICES: { id: LayoutDevice; label: string; width: number; height: number; min: number }[] = [
   { id: "phone", label: "Phone", width: 390, height: 844, min: 0 },
   { id: "tablet", label: "Tablet", width: 820, height: 1180, min: 768 },
@@ -48,11 +48,18 @@ export function cleanAdjustment(a: Partial<LayoutAdjustment>): LayoutAdjustment 
   return { x: fit(a.x, -MAX_MOVE, MAX_MOVE, 0), y: fit(a.y, -MAX_MOVE, MAX_MOVE, 0), s: fit(a.s, MIN_SIZE, MAX_SIZE, 1), ...(z && { z }), ...(h && { h }) };
 }
 
+/**
+ * The first screen is laid out by height and its type and logo are far bigger on a laptop, so a
+ * phone's moves there push things off the page. Tablets and desktops start from the design instead.
+ * Everything below flows down the page and still inherits.
+ */
+const ownCover = (key: string) => key.startsWith("hero-") || key === "scroll-hint";
+
 /** What applies to `key` on `device`, inherited values included. */
 export function getAdjustment(layout: InvitationLayout | undefined, template: TemplateId, device: LayoutDevice, key: string): LayoutAdjustment {
   let found = NONE;
   for (const d of DEVICES) {
-    found = layout?.[template]?.[d.id]?.[key] ?? found;
+    if (d.id !== "phone" || device === "phone" || !ownCover(key)) found = layout?.[template]?.[d.id]?.[key] ?? found;
     if (d.id === device) break;
   }
   return found;
@@ -99,9 +106,10 @@ export function layoutCss(layout: InvitationLayout | undefined, template: Templa
       .filter(([key]) => /^[a-z-]+$/.test(key)) // goes into a <style> on a public page
       .map(([key, value]) => {
         const { x, y, s, z, h } = cleanAdjustment(value);
-        return (z ? layerCss(key, z) : "") + (key === "event-card" ? longerCss(h) : "") + (/-(art|card)$/.test(key)
+        const css = (z ? layerCss(key, z) : "") + (key === "event-card" ? longerCss(h) : "") + (/-(art|card)$/.test(key)
           ? `[data-adj="${key}"]{translate:calc(${UNIT}*${x}) calc(${UNIT}*${y});scale:${s}}`
           : `[data-adj="${key}"]{translate:calc(${UNIT}*${x}/${s}) calc(${UNIT}*${y}/${s});zoom:${s}}`);
+        return id === "phone" && ownCover(key) ? `@media (max-width:${DEVICES[1].min - 1}px){${css}}` : css;
       }).join("");
     return rules && min ? `@media (min-width:${min}px){${rules}}` : rules;
   }).join("");

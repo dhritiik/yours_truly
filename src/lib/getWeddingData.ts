@@ -190,7 +190,7 @@ export const getWeddingData = unstable_cache(
   {
     // Match the page revalidation period
     revalidate: 300,
-    // Tag allows on-demand purge: revalidateTag(`wedding-${slug}`) on publish
+    // Publish purges this tag (refreshInvites in src/app/actions.ts)
     tags: ["wedding-data"],
   }
 );

@@ -11,8 +11,7 @@ import { getWeddingData } from "@/lib/getWeddingData";
  * publish, so 60s was over-eager. 300s cuts Firestore reads by 5× while
  * still keeping the public page reasonably fresh.
  *
- * On-demand revalidation: call /api/revalidate?slug={slug} from the
- * publish flow to invalidate the cache immediately after a republish.
+ * Publish also clears the cached data at once (refreshInvites in src/app/actions.ts).
  */
 export const revalidate = 300;
 
