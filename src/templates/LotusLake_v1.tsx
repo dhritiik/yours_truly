@@ -20,6 +20,7 @@ import { Wording } from "@/components/Wording";
 import { AmbientBackground } from "@/components/TemplateAmbientBackground";
 import { useCountdown } from "@/hooks/use-countdown";
 import { withBasePath } from "@/lib/basePath";
+import { coupleOrder } from "@/lib/coupleOrder";
 import { cldImagePreset, cldVideo } from "@/lib/cloudinary";
 import { getAmbient, getEventDate, getEventEmblem, getGuestEventSeats, getMainEvent, getVisibleEvents, groupEvents } from "@/lib/templateEvents";
 import s from "./LotusLake_v1.module.css";
@@ -94,7 +95,7 @@ function Countdown({ event, createdAt }: { event: WeddingEvent; createdAt: strin
 }
 
 function Farewell({ wedding, logo, len }: { wedding: WeddingData; logo: string; len: number }) {
-  const { bride, groom } = wedding.couple;
+  const { first, second } = coupleOrder(wedding.couple);
   const [lamps, setLamps] = useState<number[]>([]);
   const [count, setCount] = useState(0);
   const release = () => {
@@ -108,7 +109,7 @@ function Farewell({ wedding, logo, len }: { wedding: WeddingData; logo: string; 
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={logo} alt="" loading="lazy" data-adj="footer-logo" className={s.crest} />
         <p data-adj="footer-blessing"><Wording k="footer-blessing">Your blessings are the only gift we desire</Wording></p>
-        <h2 data-adj="footer-names" className={`${s.display} ${s.farewellNames}`}>{bride} &amp; {groom}</h2>
+        <h2 data-adj="footer-names" className={`${s.display} ${s.farewellNames}`}>{first.name} &amp; {second.name}</h2>
         <button type="button" data-adj="footer-button" className={s.button} onClick={release}>{count ? "Float another lamp" : <Wording k="footer-button">Float a lamp for them</Wording>}</button>
         <p className="mt-3 min-h-[1.5em]" aria-live="polite">{count > 0 && "Your lamp is on the water."}</p>
       </div>
@@ -129,13 +130,14 @@ export default function LotusLakeTemplate({ wedding, guest, skipEnvelope = false
   const events = useMemo(() => getVisibleEvents(wedding.events, guest), [wedding.events, guest]);
   const main = getMainEvent(events);
 
-  const { bride, groom, bride_parents, groom_parents, blessing_families, signoff_names } = wedding.couple;
+  const { signoff_names } = wedding.couple;
+  const { first, second, families } = coupleOrder(wedding.couple);
   const logo = cldImagePreset(wedding.assets.logo_image, "logo") || art("crest");
   const photo = wedding.assets.hero_image && !wedding.assets.hero_image.endsWith(DEFAULT_HERO) ? cldImagePreset(wedding.assets.hero_image, "hero") : "";
   const vars = {
     "--hero-m": `url(${photo || art("hero-m")})`, "--hero-d": `url(${photo || art("hero-d")})`,
     "--toran": `url(${art("toran")})`, "--tile": `url(${art("tile")})`,
-    "--len": Math.max(bride.length, groom.length, 5), "--both": bride.length + groom.length + 2, // long names set smaller
+    "--len": Math.max(first.name.length, second.name.length, 5), "--both": first.name.length + second.name.length + 2, // long names set smaller
   } as React.CSSProperties;
   const rise = (delay: number) => ({ initial: { opacity: 0, y: 14 }, animate: showIntro ? {} : { opacity: 1, y: 0 }, transition: { duration: 1.1, delay } });
 
@@ -144,12 +146,12 @@ export default function LotusLakeTemplate({ wedding, guest, skipEnvelope = false
       {wedding.assets.audio_url && <audio ref={audioRef} src={cldVideo(wedding.assets.audio_url)} loop muted={isMuted} />}
       <AnimatePresence>
         {showIntro && (
-          <FilmIntro key="intro" name="lotus-lake-intro" label={`Open the invitation from ${bride} and ${groom}`} audioRef={audioRef}
+          <FilmIntro key="intro" name="lotus-lake-intro" label={`Open the invitation from ${first.name} and ${second.name}`} audioRef={audioRef}
             introVideo={wedding.assets.intro_video} introBg={wedding.assets.intro_bg} onOpen={() => setShowIntro(false)}>
             <span className={s.prompt}>
               <span>
                 <span className={`${s.promptSmall} block`}>{guest?.name ? `${guest.name}, you are invited by` : "You are invited by"}</span>
-                <span className={`${s.promptNames} block`}>{bride} &amp; {groom}</span>
+                <span className={`${s.promptNames} block`}>{first.name} &amp; {second.name}</span>
               </span>
               <span className={s.tap}>Tap the lotus to open</span>
             </span>
@@ -173,7 +175,7 @@ export default function LotusLakeTemplate({ wedding, guest, skipEnvelope = false
                 <p data-adj="hero-intro"><Wording k="hero-intro">Together with their families</Wording></p>
               </motion.div>
               <motion.h1 data-adj="hero-names" className={`${s.display} ${s.heroNames}`} {...rise(0.7)}>
-                <span>{bride}</span> <span><em>&amp;</em> {groom}</span>
+                <span>{first.name}</span> <span><em>&amp;</em> {second.name}</span>
               </motion.h1>
               {main?.date_display && <motion.p data-adj="hero-date" data-item={main.event_id} {...rise(1.1)}>{main.date_display}</motion.p>}
             </div>
@@ -192,7 +194,7 @@ export default function LotusLakeTemplate({ wedding, guest, skipEnvelope = false
                 <p data-adj="religious-header" className={`font-bold leading-relaxed mb-6 whitespace-pre-line ${wedding.religious_header_style?.color || "text-gold"} ${wedding.religious_header_style?.fontSize || "text-2xl"}`}>{wedding.religious_header}</p>
               )}
               <RenderCustomText adj="blessing-intro" data={wedding.theme_texts?.blessing_intro} defaultColor="" defaultText="With the divine grace & blessings of," />
-              {!!blessing_families?.length && <p data-adj="families" className={s.families}>{blessing_families.map((f, i) => <span key={i} data-adj={["bride-family", "groom-family"][i]} className="block">{f}</span>)}</p>}
+              {!!families.length && <p data-adj="families" className={s.families}>{families.map((f, i) => <span key={i} data-adj={f.adj} className="block">{f.name}</span>)}</p>}
               <RenderCustomText adj="main-invite" data={wedding.theme_texts?.main_invite} defaultColor="" defaultText="we warmly seek your gracious presence and blessings as we celebrate the union of two hearts and families." />
               <p data-adj="guest-line" className={s.guestLine}>
                 <span data-adj="invite-line" className="block"><Wording k="invite-line">We cordially invite</Wording></span>
@@ -200,11 +202,11 @@ export default function LotusLakeTemplate({ wedding, guest, skipEnvelope = false
                 <span data-adj="occasion-line" className="block"><Wording k="occasion-line">to grace the {wedding.occasion_label || "wedding ceremony"} of</Wording></span>
               </p>
               <div className={s.couple}>
-                <h2 data-adj="bride-name" className={`${s.display} ${s.names}`}>{bride?.trim()}</h2>
-                {bride_parents && <small data-adj="bride-parents">Daughter of {bride_parents}</small>}
+                <h2 data-adj={`${first.side}-name`} className={`${s.display} ${s.names}`}>{first.name.trim()}</h2>
+                {first.parents && <small data-adj={`${first.side}-parents`}>{first.childOf} {first.parents}</small>}
                 <i data-adj="ampersand" className={s.display}>&amp;</i>
-                <h2 data-adj="groom-name" className={`${s.display} ${s.names}`}>{groom?.trim()}</h2>
-                {groom_parents && <small data-adj="groom-parents">Son of {groom_parents}</small>}
+                <h2 data-adj={`${second.side}-name`} className={`${s.display} ${s.names}`}>{second.name.trim()}</h2>
+                {second.parents && <small data-adj={`${second.side}-parents`}>{second.childOf} {second.parents}</small>}
               </div>
               {guest?.custom_note?.trim() && <p className={s.note}>{guest.custom_note.trim()}</p>}
               <RenderCustomText adj="closing-message" data={wedding.theme_texts?.closing_message} defaultColor="" defaultText="As they embark on their journey of love and togetherness, your presence will make their special day even more memorable." />
@@ -236,7 +238,7 @@ export default function LotusLakeTemplate({ wedding, guest, skipEnvelope = false
           </section>
 
           <RsvpSection wedding={wedding} guest={guest} variant="lotus" />
-          <Farewell wedding={wedding} logo={logo} len={bride.length + groom.length + 3} />
+          <Farewell wedding={wedding} logo={logo} len={first.name.length + second.name.length + 3} />
         </div>
       </div>
     </div>

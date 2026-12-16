@@ -112,7 +112,6 @@ assert.ok(r.warnings.some((w) => w.startsWith("Photos and media aren't imported"
 assert.ok(r.warnings.some((w) => w.includes('"Mehendi"')), "removed event is reported");
 assert.ok(r.warnings.some((w) => w.includes("Preferred design")));
 assert.ok(r.warnings.some((w) => w.includes("Special requests")));
-assert.ok(!r.warnings.some((w) => w.includes("Name order")), "bride first needs no warning");
 
 assert.equal(r.wedding.story_enabled, true);
 assert.equal(r.wedding.story_heading, "Our Story / How We Met");
@@ -143,6 +142,6 @@ bad = eventAnswer(bad, 5, "Venue name", "Somewhere"); // extra event with answer
 const e = applyInvitationSheet(bad, current);
 assert.equal(e.errors.length, 7, e.errors.join("\n"));
 assert.equal(applyInvitationSheet([{ name: "Guest List", rows: [["Name", "Haldi"]] }], current).errors.length, 1, "wrong file");
-assert.equal(applyInvitationSheet(answer("Name order on invite", "Groom first"), current).warnings.some((w) => w.includes("Name order")), true);
+for (const [said, first] of [["Groom first", "groom"], ["Bride first", "bride"]]) assert.equal(applyInvitationSheet(answer("Name order on invite", said), current).wedding.couple.first, first);
 
 console.log("invitationSheet ok");

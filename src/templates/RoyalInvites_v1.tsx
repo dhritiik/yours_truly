@@ -18,6 +18,7 @@ import DressCodeBlock from "@/components/DressCodeBlock";
 import { AmbientBackground, ThemeType } from "@/components/TemplateAmbientBackground";
 import { Wording } from "@/components/Wording";
 import { withBasePath } from "@/lib/basePath";
+import { coupleOrder } from "@/lib/coupleOrder";
 import { cldImagePreset, cldVideo } from "@/lib/cloudinary";
 
 export type { ThemeType };
@@ -355,11 +356,16 @@ export default function RoyalInvitesTemplate({ wedding, guest, skipEnvelope = fa
     return () => clearTimeout(timer);
   }, [showEnvelope]);
 
-  const groomName = wedding.couple.groom || "Arjun";
-  const brideName = wedding.couple.bride || "Meera";
-  const bestComplimentsLines = wedding.couple.blessing_families?.length
-    ? wedding.couple.blessing_families
-    : ["Smt. Kamlaben & Shri Nareshbhai Sharma", "Smt. Induben & Shri Bhaveshbhai Patel"];
+  const couple = {
+    ...wedding.couple,
+    bride: wedding.couple.bride || "Meera",
+    groom: wedding.couple.groom || "Arjun",
+    blessing_families: wedding.couple.blessing_families?.length
+      ? wedding.couple.blessing_families
+      : ["Smt. Kamlaben & Shri Nareshbhai Sharma", "Smt. Induben & Shri Bhaveshbhai Patel"],
+  };
+  const { first, second, families } = coupleOrder(couple);
+  const cover = coupleOrder(couple, "groom"); // this design's cover names the groom first
   const loveNames = wedding.couple.signoff_names?.length
     ? wedding.couple.signoff_names.join(" · ")
     : "Riya · Karan · Priti";
@@ -452,19 +458,16 @@ export default function RoyalInvitesTemplate({ wedding, guest, skipEnvelope = fa
                 <div className="w-[65%] h-[1px] bg-[#d8c29d] opacity-40" />
 
                 <div className="flex flex-col items-center leading-none">
-                  <h1 data-adj="groom-name" className="font-imperial italic font-div-name-g text-[#c79b4a] mb-0.5">{groomName}</h1>
-                  <h1 data-adj="bride-name" className="font-imperial italic font-div-name-b text-[#c79b4a]">&amp; {brideName}</h1>
+                  <h1 data-adj={`${cover.first.side}-name`} className="font-imperial italic font-div-name-g text-[#c79b4a] mb-0.5">{cover.first.name}</h1>
+                  <h1 data-adj={`${cover.second.side}-name`} className="font-imperial italic font-div-name-b text-[#c79b4a]">&amp; {cover.second.name}</h1>
                 </div>
 
                 <div className="w-[65%] h-[1px] bg-[#d8c29d] opacity-40" />
 
                 <div className="space-y-0.5 text-center w-full">
-                  {wedding.couple.bride_parents && (
-                    <p data-adj="bride-parents" className="font-serif text-[#4f5348] font-div-parents italic leading-tight m-0">{wedding.couple.bride_parents}</p>
-                  )}
-                  {wedding.couple.groom_parents && (
-                    <p data-adj="groom-parents" className="font-serif text-[#4f5348] font-div-parents italic leading-tight m-0">{wedding.couple.groom_parents}</p>
-                  )}
+                  {[first, second].map(({ side, parents }) => parents && (
+                    <p key={side} data-adj={`${side}-parents`} className="font-serif text-[#4f5348] font-div-parents italic leading-tight m-0">{parents}</p>
+                  ))}
                 </div>
 
                 {guest?.name ? (
@@ -515,7 +518,7 @@ export default function RoyalInvitesTemplate({ wedding, guest, skipEnvelope = fa
                 <div data-adj="families">
                   <p data-adj="families-heading" className="font-serif text-[#7a5c3a] text-xs uppercase tracking-widest mb-2 font-bold"><Wording k="families-heading">With Best Compliments</Wording></p>
                   <p className="font-serif text-[#4f5348] text-sm md:text-base leading-relaxed italic">
-                    {bestComplimentsLines.map((line, i) => <span key={i} data-adj={["bride-family", "groom-family"][i]} className="block">{line}</span>)}
+                    {families.map((f, i) => <span key={i} data-adj={f.adj} className="block">{f.name}</span>)}
                   </p>
                 </div>
                 <div data-adj="signoff">
@@ -552,8 +555,8 @@ export default function RoyalInvitesTemplate({ wedding, guest, skipEnvelope = fa
           <img src={PEACOCK} alt="" className="absolute right-0 bottom-0 w-32 md:w-48 opacity-10 pointer-events-none select-none" />
           <img src={PEACOCK} alt="" className="absolute left-0 bottom-0 w-32 md:w-48 opacity-10 pointer-events-none select-none" style={{ transform: "scaleX(-1)" }} />
           <div className="text-center relative z-10 flex flex-col items-center gap-3">
-            <img data-adj="footer-logo" src={MENU_BG} alt={`${groomName} & ${brideName}`} className="w-28 h-28 md:w-40 md:h-40 object-contain opacity-90 drop-shadow-lg" />
-            <p data-adj="footer-names" className="font-serif text-[#e8b4b8]/70 text-sm tracking-widest">{brideName} &amp; {groomName}</p>
+            <img data-adj="footer-logo" src={MENU_BG} alt={`${first.name} & ${second.name}`} className="w-28 h-28 md:w-40 md:h-40 object-contain opacity-90 drop-shadow-lg" />
+            <p data-adj="footer-names" className="font-serif text-[#e8b4b8]/70 text-sm tracking-widest">{first.name} &amp; {second.name}</p>
             <p data-adj="footer-love" className="font-serif text-[#c79b4a]/50 text-xs tracking-widest uppercase"><Wording k="footer-love">With Love &amp; Joy</Wording></p>
           </div>
         </footer>

@@ -27,6 +27,7 @@ import { db } from "@/lib/firebase";
 import { WeddingData, Guest } from "@/lib/types";
 import InvitationStyle from "@/components/InvitationStyle";
 import { phoneViewport } from "@/lib/layoutAdjust";
+import { coupleOrder } from "@/lib/coupleOrder";
 import { needsAppleZoom, startAppleZoom } from "@/lib/appleZoom";
 import { WordingProvider } from "@/components/Wording";
 import { readCachedGuest, writeCachedGuest } from "@/lib/guestCache";
@@ -243,6 +244,7 @@ export default function WeddingPage({ wedding, guestSlug, linkKey }: WeddingPage
   }
 
   if (askName) {
+    const { first, second } = coupleOrder(wedding.couple);
     return (
       <form
         className="fixed inset-0 bg-[#FDFBF7] flex flex-col items-center justify-center gap-4 p-6 text-center"
@@ -255,7 +257,7 @@ export default function WeddingPage({ wedding, guestSlug, linkKey }: WeddingPage
         }}
       >
         <h1 className="font-display text-2xl text-stone-700">
-          {wedding.couple.bride} &amp; {wedding.couple.groom}
+          {first.name} &amp; {second.name}
         </h1>
         <p className="font-sans text-sm text-stone-600 max-w-xs">
           Oops, you&apos;re late for the wedding! 🎉 The shaadi is over, the food is gone,

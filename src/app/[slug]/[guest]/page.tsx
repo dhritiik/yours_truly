@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import WeddingPage from "../WeddingPage";
 import { getWeddingData } from "@/lib/getWeddingData";
+import { coupleOrder } from "@/lib/coupleOrder";
 
 /**
  * Personalized invite route: /{slug}/{guest_slug}
@@ -58,8 +59,9 @@ export async function generateMetadata({ params }: PageProps) {
     return { title: "Invitation Not Found" };
   }
 
+  const { first, second } = coupleOrder(wedding.couple);
   return {
-    title: `${oneLine(wedding.couple.bride)} & ${oneLine(wedding.couple.groom)} – You're Invited!`,
-    description: `Join us in celebrating the ${wedding.occasion_label || "wedding"} of ${oneLine(wedding.couple.bride)} and ${oneLine(wedding.couple.groom)}. View the full invitation and RSVP.`,
+    title: `${oneLine(first.name)} & ${oneLine(second.name)} – You're Invited!`,
+    description: `Join us in celebrating the ${wedding.occasion_label || "wedding"} of ${oneLine(first.name)} and ${oneLine(second.name)}. View the full invitation and RSVP.`,
   };
 }

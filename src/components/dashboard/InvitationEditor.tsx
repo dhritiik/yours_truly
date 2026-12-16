@@ -677,6 +677,22 @@ export default function InvitationEditor() {
               </div>
             </div>
             <div>
+              <Label>Who Comes First</Label>
+              <div role="group" aria-label="Who comes first" className="grid grid-cols-2 gap-1 rounded-lg border border-[#E8E0D8] bg-[#FDFBF7] p-1">
+                {(["bride", "groom"] as const).map((side) => {
+                  // Royal Invites mixes both orders until one is chosen, so neither is marked there.
+                  const on = (wedding.couple.first ?? (wedding.template_id === "RoyalInvites_v1" ? undefined : "bride")) === side;
+                  return (
+                    <button key={side} type="button" aria-pressed={on} onClick={() => updateCouple("first", side)}
+                      className={`h-9 rounded-md font-sans text-sm transition-colors ${on ? "bg-white font-semibold text-[hsl(25,30%,12%)] shadow-sm" : "text-muted-foreground hover:text-[hsl(25,30%,12%)]"}`}>
+                      {side === "bride" ? "Bride\u2019s side" : "Groom\u2019s side"}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-1 font-sans text-xs text-muted-foreground">Sets the order of the names, parents and families everywhere on the invitation.</p>
+            </div>
+            <div>
               <Label>Font of the Names</Label>
               <NamesFont wedding={wedding} onChange={replaceWedding} />
             </div>

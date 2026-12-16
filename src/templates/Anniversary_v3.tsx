@@ -17,6 +17,7 @@ import { RenderCustomText } from "@/components/RenderCustomText";
 import { Wording } from "@/components/Wording";
 import { AmbientBackground, ThemeType } from "@/components/TemplateAmbientBackground";
 import { withBasePath } from "@/lib/basePath";
+import { coupleOrder } from "@/lib/coupleOrder";
 import { cldImagePreset, cldVideo } from "@/lib/cloudinary";
 
 export type { ThemeType };
@@ -394,6 +395,7 @@ const EventTimeline = ({ events, filteredEventIds, guestCountText, onThemeChange
 // MAIN INVITATION CARD TEMPLATE
 // ---------------------------------------------------------
 export default function AnniversaryTemplate({ wedding, guest, skipEnvelope = false }: TemplateProps) {
+  const { first, second, families } = coupleOrder(wedding.couple);
   const [showEnvelope, setShowEnvelope] = useState(!skipEnvelope);
   const [isMuted, setIsMuted] = useState(false);
   const [currentTheme, setCurrentTheme] = useState<ThemeType>('default');
@@ -469,9 +471,9 @@ export default function AnniversaryTemplate({ wedding, guest, skipEnvelope = fal
               <h1
                 data-adj="hero-names" className="font-imperial text-gold mb-0 tracking-wide leading-none break-words [text-shadow:0.5px_0_0_currentColor]"
               >
-                <span className="text-4xl sm:text-5xl md:text-8xl lg:text-[9rem]">{wedding.couple.bride} </span>
+                <span className="text-4xl sm:text-5xl md:text-8xl lg:text-[9rem]">{first.name} </span>
                 <span className="text-2xl sm:text-3xl md:text-6xl lg:text-[6rem] px-2"> &  </span>
-                <span className="text-4xl sm:text-5xl md:text-8xl lg:text-[9rem]"> {wedding.couple.groom} </span>
+                <span className="text-4xl sm:text-5xl md:text-8xl lg:text-[9rem]"> {second.name} </span>
               </h1>
             </motion.div>
           </motion.div>
@@ -509,8 +511,8 @@ export default function AnniversaryTemplate({ wedding, guest, skipEnvelope = fal
                 delay={0.4}
               />
               <div data-adj="families" className="mb-4">
-                {wedding.couple.blessing_families?.map((fam, i) => (
-                  <span key={i} data-adj={["bride-family", "groom-family"][i]} className="block font-body text-lg sm:text-xl md:text-2xl text-black italic font-bold leading-relaxed break-words">{fam}</span>
+                {families.map((f, i) => (
+                  <span key={i} data-adj={f.adj} className="block font-body text-lg sm:text-xl md:text-2xl text-black italic font-bold leading-relaxed break-words">{f.name}</span>
                 ))}
               </div>
               <RenderCustomText 
@@ -528,11 +530,11 @@ export default function AnniversaryTemplate({ wedding, guest, skipEnvelope = fal
               <p data-adj="occasion-line" className="font-body text-lg sm:text-xl md:text-2xl text-black leading-relaxed mb-3 max-w-xl mx-auto italic"><Wording k="occasion-line">to grace the {wedding.occasion_label || "wedding ceremony"} of</Wording></p>
 
               <motion.div initial={{ opacity: 0, scale: 0.95 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 0.8, delay: 0.6 }} className="mb-6">
-                {wedding.couple.bride_parents && <p data-adj="bride-parents" className="font-body font-black text-sm sm:text-base uppercase tracking-wide mb-1">({wedding.couple.bride_parents})</p>}
-                <h2 data-adj="bride-name" className="font-imperial text-5xl sm:text-6xl md:text-7xl text-gold mb-0 tracking-wide leading-none break-words">{wedding.couple.bride?.trim()}</h2>
+                {first.parents && <p data-adj={`${first.side}-parents`} className="font-body font-black text-sm sm:text-base uppercase tracking-wide mb-1">({first.parents})</p>}
+                <h2 data-adj={`${first.side}-name`} className="font-imperial text-5xl sm:text-6xl md:text-7xl text-gold mb-0 tracking-wide leading-none break-words">{first.name.trim()}</h2>
                 <div data-adj="ampersand" className="my-2"><span className="font-display text-4xl sm:text-5xl text-sage-dark/60">&</span></div>
-                <h2 data-adj="groom-name" className="font-imperial text-5xl sm:text-6xl md:text-7xl text-gold mb-3 tracking-wide leading-none break-words">{wedding.couple.groom?.trim()}</h2>
-                {wedding.couple.groom_parents && <p data-adj="groom-parents" className="font-body font-black text-sm sm:text-base uppercase tracking-wide mt-2 mb-2">({wedding.couple.groom_parents})</p>}
+                <h2 data-adj={`${second.side}-name`} className="font-imperial text-5xl sm:text-6xl md:text-7xl text-gold mb-3 tracking-wide leading-none break-words">{second.name.trim()}</h2>
+                {second.parents && <p data-adj={`${second.side}-parents`} className="font-body font-black text-sm sm:text-base uppercase tracking-wide mt-2 mb-2">({second.parents})</p>}
               </motion.div>
 
               <RenderCustomText 
@@ -598,7 +600,7 @@ export default function AnniversaryTemplate({ wedding, guest, skipEnvelope = fal
         <footer className="bg-sage pt-4 pb-12 md:pt-6 md:pb-16 relative overflow-hidden">
           <div className="text-center relative z-10 flex flex-col items-center">
             <img data-adj="footer-logo" src={logo} alt="Wedding Logo" className="w-56 h-56 md:w-74 md:h-74 object-contain mb-4 opacity-90 drop-shadow-md" />
-            <p data-adj="footer-names" className="font-body text-cream-light/70 text-sm">{wedding.couple.bride} & {wedding.couple.groom}</p>
+            <p data-adj="footer-names" className="font-body text-cream-light/70 text-sm">{first.name} & {second.name}</p>
           </div>
         </footer>
 

@@ -99,16 +99,30 @@
 .farewellText { position: relative; }
 .farewellNames { color: var(--zd-thread); margin-top: 8px; font-size: clamp(2rem, min(11cqw, calc(140cqw / var(--both))), 4.2rem); }
 
+/* Embroidered lanterns, rising from the far shore of the painting to the top of the section, behind the words. */
+.sky { position: absolute; inset: 0 0 58cqw; overflow: hidden; pointer-events: none; mask-image: linear-gradient(#0000, #000 12%); }
+.flight { position: absolute; top: 0; height: 100%; display: flex; align-items: flex-end; translate: -50%; animation: rise cubic-bezier(.3, .1, .7, .9) both; }
+.preload { position: absolute; bottom: 0; opacity: 0; pointer-events: none; }
+@keyframes rise { from { opacity: 0; transform: translate(0, 0); } 7% { opacity: 1; } 50% { transform: translate(var(--drift), -52%); } to { opacity: 1; transform: translate(0, -104%); } }
+.lantern { position: relative; width: 100%; flex: none; transform-origin: 50% 5%; animation: swayLantern 5s ease-in-out infinite alternate; }
+.lantern::before { content: ""; position: absolute; left: 50%; top: 55%; width: 400%; aspect-ratio: 1; translate: -50% -50%; background: radial-gradient(closest-side, #ffb85a73, #ff9d4a2e 45%, #ff9d4a00); }
+.lantern img { position: relative; display: block; width: 100%; height: auto; }
+@keyframes swayLantern { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+
 @container (min-aspect-ratio: 1/1) {
   .heroArt { background-image: var(--hero-d); }
   .hero { padding-top: calc(3 * var(--cqh, 1cqh)); } /* the swing starts 38% down, so the text above it is kept short */
   .hero .crest { height: calc(10 * var(--cqh, 1cqh)); }
   .night { aspect-ratio: 16 / 9; background-image: var(--night-d); }
   .farewell { padding-bottom: 50cqw; }
+  .sky { bottom: 17cqw; }
 }
 @container (min-aspect-ratio: 1/1) and (max-height: 500px) { /* phone held sideways */
   .heroArt { background-position: 50% 0; }
   .hero .crest { display: none; }
+}
+@container (max-width: 559px) { /* no room beside the names, so lanterns fade out below them */
+  .sky { mask-image: linear-gradient(#0000 170px, #000 270px); }
 }
 @container (min-width: 560px) {
   .heroNames { font-size: clamp(2rem, min(8.5cqw, calc(9.5 * var(--cqh, 1cqh)), calc(140cqw / var(--both))), 6rem); }
@@ -126,4 +140,6 @@
   .scrollCue, .tap { animation: none; }
   .root { --zd-sewn: 360deg; }
   .sewn { transition: none; }
+  .flight, .lantern { animation-play-state: paused; }
+  .flight { animation-delay: -6s !important; } /* they appear in the sky and stay there */
 }

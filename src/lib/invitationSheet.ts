@@ -337,9 +337,8 @@ export function applyInvitationSheet(sheets: SheetData[], current: WeddingData):
     set(label, v[key]);
   }
 
-  if (v.name_order && /groom/i.test(v.name_order.split(/[\s/]/)[0])) {
-    warnings.push(`Name order "${v.name_order}" can't be set from the form — check how the names appear on the invite.`);
-  }
+  const first = v.name_order?.match(/bride|groom/i)?.[0].toLowerCase() as "bride" | "groom" | undefined;
+  if (first) { wedding.couple.first = first; set("Comes first on the invite", first === "bride" ? "Bride" : "Groom"); }
 
   // ── Contact & dates ──
   if (v.contact_name) { customer.contact_name = v.contact_name; set("Contact person", v.contact_name); }

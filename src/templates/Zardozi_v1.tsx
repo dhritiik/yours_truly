@@ -4,7 +4,7 @@
  * TEMPLATE: Zardozi_v1 ("Zardozi")
  * Everything is embroidered: a gold cord unlaces and velvet panels part onto a stitched
  * garden, each event is sewn into its own hoop as it scrolls in, the day is ringed on a
- * stitched calendar, and the invite ends in the same garden by lantern light.
+ * stitched calendar, and guests send lanterns up over the same garden by night.
  * Same WeddingData/Guest contract as the other templates.
  */
 
@@ -21,6 +21,7 @@ import { Wording } from "@/components/Wording";
 import { AmbientBackground } from "@/components/TemplateAmbientBackground";
 import { useCountdown } from "@/hooks/use-countdown";
 import { withBasePath } from "@/lib/basePath";
+import { coupleOrder } from "@/lib/coupleOrder";
 import { cldImagePreset, cldVideo } from "@/lib/cloudinary";
 import { getAmbient, getEventDate, getEventEmblem, getGuestEventSeats, getMainEvent, getVisibleEvents, groupEvents } from "@/lib/templateEvents";
 import s from "./Zardozi_v1.module.css";
@@ -30,6 +31,9 @@ const body = Crimson_Pro({ style: ["normal", "italic"], subsets: ["latin"], vari
 
 const art = (name: string) => withBasePath(`/zardozi-${name}.webp`);
 const DEFAULT_HERO = "/zardozi-hero-m.webp";
+
+// The lanterns one press sends up: left %, width in px, seconds to cross the sky, seconds before it leaves, sideways drift in px.
+const LANTERNS = [[50, 50, 13, 0, 24], [20, 40, 15, 0.5, -20], [80, 44, 14, 0.9, -28], [35, 28, 19, 1.5, 30], [66, 30, 18, 2, -24], [8, 32, 17, 2.6, 22], [92, 26, 20, 3.1, -18]];
 
 interface TemplateProps {
   wedding: WeddingData;
@@ -105,6 +109,42 @@ function SaveTheDate({ main, events, createdAt }: { main: WeddingEvent; events: 
   );
 }
 
+/** The lantern-lit close: the sky is empty until a guest sends the lanterns up. */
+function Farewell({ names }: { names: string }) {
+  const [sent, setSent] = useState<number[]>([]); // one id per lantern in the air
+  const nextId = useRef(0);
+  const send = () => {
+    const ids = LANTERNS.map(() => nextId.current++);
+    setSent((now) => [...now.slice(-3 * LANTERNS.length), ...ids]);
+  };
+  return (
+    <footer className={s.farewell}>
+      <div className={s.night} aria-hidden />
+      <div className={s.sky} aria-hidden>
+        {sent.map((id) => {
+          const [left, width, seconds, delay, drift] = LANTERNS[id % LANTERNS.length];
+          const shift = (Math.floor(id / LANTERNS.length) % 3) * 5; // so a second press does not trace the first
+          return (
+            <div key={id} className={s.flight} onAnimationEnd={() => setSent((now) => now.filter((other) => other !== id))}
+              style={{ left: `${left > 50 ? left - shift : left + shift}%`, width, animationDuration: `${seconds}s`, animationDelay: `${delay}s`, "--drift": `${drift}px` } as React.CSSProperties}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <div className={s.lantern}><img src={art("lantern")} alt="" width={380} height={848} /></div>
+            </div>
+          );
+        })}
+      </div>
+      <div className={s.farewellText}>
+        <p data-adj="footer-blessing"><Wording k="footer-blessing">Your blessings are the only gift we desire</Wording></p>
+        <h2 data-adj="footer-names" className={`${s.display} ${s.farewellNames}`}>{names}</h2>
+        <button type="button" data-adj="footer-button" className={s.button} onClick={send}><Wording k="footer-button">Send up lanterns for them</Wording></button>
+      </div>
+      {/* Fetched with the section, so the first press shows them at once. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={art("lantern")} alt="" width={1} height={1} loading="lazy" className={s.preload} />
+    </footer>
+  );
+}
+
 export default function ZardoziTemplate({ wedding, guest, skipEnvelope = false }: TemplateProps) {
   const [showIntro, setShowIntro] = useState(!skipEnvelope);
   const [isMuted, setIsMuted] = useState(false);
@@ -113,14 +153,15 @@ export default function ZardoziTemplate({ wedding, guest, skipEnvelope = false }
   const events = useMemo(() => getVisibleEvents(wedding.events, guest), [wedding.events, guest]);
   const main = getMainEvent(events);
 
-  const { bride, groom, bride_parents, groom_parents, blessing_families, signoff_names } = wedding.couple;
+  const { signoff_names } = wedding.couple;
+  const { first, second, families } = coupleOrder(wedding.couple);
   const logo = cldImagePreset(wedding.assets.logo_image, "logo") || art("crest");
   const photo = wedding.assets.hero_image && !wedding.assets.hero_image.endsWith(DEFAULT_HERO) ? cldImagePreset(wedding.assets.hero_image, "hero") : "";
   const vars = {
     "--hero-m": `url(${photo || art("hero-m")})`, "--hero-d": `url(${photo || art("hero-d")})`,
     "--night-m": `url(${art("night-m")})`, "--night-d": `url(${art("night-d")})`,
     "--linen": `url(${art("linen")})`, "--silk": `url(${art("silk")})`, "--silk-green": `url(${art("silk-green")})`, "--border": `url(${art("border")})`,
-    "--len": Math.max(bride.length, groom.length, 5), "--both": bride.length + groom.length + 2, // long names set smaller
+    "--len": Math.max(first.name.length, second.name.length, 5), "--both": first.name.length + second.name.length + 2, // long names set smaller
   } as React.CSSProperties;
   const rise = (delay: number) => ({ initial: { opacity: 0, y: 14 }, animate: showIntro ? {} : { opacity: 1, y: 0 }, transition: { duration: 1.1, delay } });
 
@@ -129,12 +170,12 @@ export default function ZardoziTemplate({ wedding, guest, skipEnvelope = false }
       {wedding.assets.audio_url && <audio ref={audioRef} src={cldVideo(wedding.assets.audio_url)} loop muted={isMuted} />}
       <AnimatePresence>
         {showIntro && (
-          <FilmIntro key="intro" name="zardozi-intro" label={`Open the invitation from ${bride} and ${groom}`} audioRef={audioRef}
+          <FilmIntro key="intro" name="zardozi-intro" label={`Open the invitation from ${first.name} and ${second.name}`} audioRef={audioRef}
             introVideo={wedding.assets.intro_video} introBg={wedding.assets.intro_bg} onOpen={() => setShowIntro(false)}>
             <span className={s.prompt}>
               <span className={s.label}>
                 <span>{guest?.name ? `For ${guest.name}, from` : "An invitation from"}</span>
-                <span className={s.labelNames}>{bride} &amp; {groom}</span>
+                <span className={s.labelNames}>{first.name} &amp; {second.name}</span>
               </span>
               <span className={s.tap}>Tap to unlace</span>
             </span>
@@ -154,7 +195,7 @@ export default function ZardoziTemplate({ wedding, guest, skipEnvelope = false }
                 <p data-adj="hero-intro"><Wording k="hero-intro">Together with their families</Wording></p>
               </motion.div>
               <motion.h1 data-adj="hero-names" className={`${s.display} ${s.heroNames}`} {...rise(0.7)}>
-                <span>{bride}</span> <span><em>&amp;</em> {groom}</span>
+                <span>{first.name}</span> <span><em>&amp;</em> {second.name}</span>
               </motion.h1>
               {main?.date_display && <motion.p data-adj="hero-date" data-item={main.event_id} {...rise(1.1)}>{main.date_display}</motion.p>}
             </div>
@@ -173,7 +214,7 @@ export default function ZardoziTemplate({ wedding, guest, skipEnvelope = false }
                 <p data-adj="religious-header" className={`font-bold leading-relaxed mb-6 whitespace-pre-line ${wedding.religious_header_style?.color || "text-[#9e2b3a]"} ${wedding.religious_header_style?.fontSize || "text-2xl"}`}>{wedding.religious_header}</p>
               )}
               <RenderCustomText adj="blessing-intro" data={wedding.theme_texts?.blessing_intro} defaultColor="" defaultText="With the divine grace & blessings of," />
-              {!!blessing_families?.length && <p data-adj="families" className={s.families}>{blessing_families.map((f, i) => <span key={i} data-adj={["bride-family", "groom-family"][i]} className="block">{f}</span>)}</p>}
+              {!!families.length && <p data-adj="families" className={s.families}>{families.map((f, i) => <span key={i} data-adj={f.adj} className="block">{f.name}</span>)}</p>}
               <RenderCustomText adj="main-invite" data={wedding.theme_texts?.main_invite} defaultColor="" defaultText="we warmly seek your gracious presence and blessings as we celebrate the union of two hearts and families." />
               <p data-adj="guest-line" className={s.guestLine}>
                 <span data-adj="invite-line" className="block"><Wording k="invite-line">We cordially invite</Wording></span>
@@ -181,11 +222,11 @@ export default function ZardoziTemplate({ wedding, guest, skipEnvelope = false }
                 <span data-adj="occasion-line" className="block"><Wording k="occasion-line">to grace the {wedding.occasion_label || "wedding ceremony"} of</Wording></span>
               </p>
               <div className={s.couple}>
-                <h2 data-adj="bride-name" className={`${s.display} ${s.names}`}>{bride?.trim()}</h2>
-                {bride_parents && <small data-adj="bride-parents">Daughter of {bride_parents}</small>}
+                <h2 data-adj={`${first.side}-name`} className={`${s.display} ${s.names}`}>{first.name.trim()}</h2>
+                {first.parents && <small data-adj={`${first.side}-parents`}>{first.childOf} {first.parents}</small>}
                 <i data-adj="ampersand" className={s.display}>&amp;</i>
-                <h2 data-adj="groom-name" className={`${s.display} ${s.names}`}>{groom?.trim()}</h2>
-                {groom_parents && <small data-adj="groom-parents">Son of {groom_parents}</small>}
+                <h2 data-adj={`${second.side}-name`} className={`${s.display} ${s.names}`}>{second.name.trim()}</h2>
+                {second.parents && <small data-adj={`${second.side}-parents`}>{second.childOf} {second.parents}</small>}
               </div>
               {guest?.custom_note?.trim() && <p className={s.note}>{guest.custom_note.trim()}</p>}
               <RenderCustomText adj="closing-message" data={wedding.theme_texts?.closing_message} defaultColor="" defaultText="As they embark on their journey of love and togetherness, your presence will make their special day even more memorable." />
@@ -217,13 +258,7 @@ export default function ZardoziTemplate({ wedding, guest, skipEnvelope = false }
           {main && <SaveTheDate main={main} events={events} createdAt={wedding.created_at} />}
           <RsvpSection wedding={wedding} guest={guest} variant="zardozi" />
 
-          <footer className={s.farewell}>
-            <div className={s.night} aria-hidden />
-            <div className={s.farewellText}>
-              <p data-adj="footer-blessing"><Wording k="footer-blessing">Your blessings are the only gift we desire</Wording></p>
-              <h2 data-adj="footer-names" className={`${s.display} ${s.farewellNames}`}>{bride} &amp; {groom}</h2>
-            </div>
-          </footer>
+          <Farewell names={`${first.name} & ${second.name}`} />
         </div>
       </div>
     </div>

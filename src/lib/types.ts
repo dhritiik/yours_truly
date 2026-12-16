@@ -206,6 +206,7 @@ export interface WeddingData {
     story_text?: string;
     blessing_families?: string[];
     signoff_names?: string[];
+    first?: "bride" | "groom"; // whose name, parents and family come first (src/lib/coupleOrder.ts). Missing = the template's own order
   };
   assets: {
     hero_image: string;     // Cloudinary URL

@@ -57,7 +57,7 @@ const TEMPLATES: {
   {
     id: "Zardozi_v1",
     name: "Zardozi",
-    description: "Everything embroidered — a gold cord unlaces velvet, events are sewn into hoops, the date is stitched on a calendar",
+    description: "Everything embroidered — a gold cord unlaces velvet, events are sewn into hoops, the date is stitched on a calendar, guests send up lanterns at the end",
     accent: "#9e2b3a",
     preview: withBasePath("/zardozi-hero-m.webp"),
   },
