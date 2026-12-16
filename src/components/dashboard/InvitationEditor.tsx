@@ -602,6 +602,7 @@ export default function InvitationEditor() {
   }
 
   const families = textFields(wedding, { key: "families", text: "" });
+  const [loveHeading] = textFields(wedding, { key: "love-heading", text: "With love" });
 
   return (
     <div className="h-[calc(100vh-0px)] lg:h-screen flex flex-col lg:flex-row overflow-hidden">
@@ -737,6 +738,13 @@ export default function InvitationEditor() {
               />
             </div>
 
+            <div data-field="couple.love_names" className="space-y-2">
+              <Label>With Love (optional)</Label>
+              <TextInput multiline value={loveHeading.value} onChange={(v) => replaceWedding(loveHeading.set(v))} placeholder="Heading, e.g. With love" />
+              <TextInput multiline value={(wedding.couple.love_names ?? []).join("\n")} onChange={(v) => updateCouple("love_names", v ? v.split("\n") : [])} placeholder="Names, one per line: Bhavya, Param, Tanay" />
+              <p className="font-sans text-xs text-muted-foreground">Shown under the compliments. Leave the names empty to leave it out.</p>
+            </div>
+
             <div data-field="couple.religious_header">
               <Label>Religious / Blessing Header</Label>
               <TextInput multiline value={wedding.religious_header || ""} onChange={(v) => updateField("religious_header", v)} placeholder="॥ श्री गणेशाय नमः ॥" />
@@ -853,11 +861,14 @@ export default function InvitationEditor() {
           <SectionCard title="Other Lines" icon={Type}>
             <p className="font-sans text-xs text-muted-foreground">
               Lines that come with the design, such as &quot;We cordially invite&quot;. Turn on <strong>Adjust &amp; edit text</strong> above
-              the preview and click one to change it. Lines you changed stay listed here.
+              the preview and click one to change it. Lines you changed stay listed here. Leave one empty to remove it from the invitation.
             </p>
             {wordingFields(wedding, selection).map((f) => (
               <div key={f.id} data-field={f.id}>
-                <Label>{f.label}</Label>
+                <div className="flex items-baseline justify-between">
+                  <Label>{f.label}</Label>
+                  {f.reset && <button type="button" onClick={() => replaceWedding(f.reset!())} className="font-sans text-xs text-muted-foreground underline hover:text-[hsl(25,30%,12%)]">Use the design&apos;s text</button>}
+                </div>
                 <TextInput multiline value={f.value} onChange={(v) => replaceWedding(f.set(v))} placeholder={f.placeholder} />
               </div>
             ))}

@@ -525,6 +525,12 @@ export default function RoyalInvitesTemplate({ wedding, guest, skipEnvelope = fa
                   <p data-adj="signoff-heading" className="font-serif text-[#7a5c3a] text-xs uppercase tracking-widest mb-2 font-bold"><Wording k="signoff-heading">With Love</Wording></p>
                   <p className="font-serif text-[#4f5348] text-sm md:text-base italic">{loveNames}</p>
                 </div>
+                {!!wedding.couple.love_names?.length && (
+                  <div data-adj="love">
+                    <p data-adj="love-heading" className="font-serif text-[#7a5c3a] text-xs uppercase tracking-widest mb-2 font-bold"><Wording k="love-heading">With Love</Wording></p>
+                    <p className="font-serif text-[#4f5348] text-sm md:text-base italic">{wedding.couple.love_names.map((n, i) => <span key={i} className="block">{n}</span>)}</p>
+                  </div>
+                )}
               </div>
               <div className="flex items-center justify-center gap-3 mt-6">
                 <div className="h-px w-10 bg-[#d8c29d]" /><span className="text-[#c79b4a] text-lg">✦</span><div className="h-px w-10 bg-[#d8c29d]" />

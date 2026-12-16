@@ -12,6 +12,7 @@ import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring, useTra
 import { Fondamento, Laila } from "next/font/google";
 import type { Guest, WeddingData, WeddingEvent } from "@/lib/types";
 import RsvpSection from "@/components/RsvpSection";
+import Signoff from "@/components/Signoff";
 import StorySection from "@/components/StorySection";
 import DressCodeBlock from "@/components/DressCodeBlock";
 import FilmIntro, { MusicButton } from "@/components/FilmIntro";
@@ -124,7 +125,6 @@ export default function RoyalBaraatTemplate({ wedding, guest, skipEnvelope = fal
   const events = useMemo(() => getVisibleEvents(wedding.events, guest), [wedding.events, guest]);
   const main = getMainEvent(events);
 
-  const { signoff_names } = wedding.couple;
   const { first, second, families } = coupleOrder(wedding.couple);
   const logo = cldImagePreset(wedding.assets.logo_image, "logo") || art("crest");
   const photo = wedding.assets.hero_image && !wedding.assets.hero_image.endsWith(DEFAULT_HERO) ? cldImagePreset(wedding.assets.hero_image, "hero") : "";
@@ -199,9 +199,7 @@ export default function RoyalBaraatTemplate({ wedding, guest, skipEnvelope = fal
               </div>
               {guest?.custom_note?.trim() && <p className={s.note}>{guest.custom_note.trim()}</p>}
               <RenderCustomText adj="closing-message" data={wedding.theme_texts?.closing_message} defaultColor="" defaultText="As they embark on their journey of love and togetherness, your presence will make their special day even more memorable." />
-              {!!signoff_names?.length && (
-                <p data-adj="signoff" className={s.signoff}><span data-adj="signoff-heading" className="block"><Wording k="signoff-heading">With best compliments</Wording></span> {signoff_names.map((n, i) => <strong key={i}>{n}</strong>)}</p>
-              )}
+              <Signoff couple={wedding.couple} className={s.signoff} />
             </div>
           </section>
 

@@ -189,7 +189,7 @@ export type InvitationLayout = Partial<Record<WeddingData["template_id"], Partia
 /** data-adj keys whose text is written by the templates (wrapped in <Wording>). */
 export type WordingKey =
   | "hero-intro" | "hero-guest-line" | "hero-button" | "scroll-hint" | "invite-line" | "occasion-line"
-  | "families-heading" | "signoff-heading" | "date-heading" | "story-eyebrow" | "story-hint"
+  | "families-heading" | "signoff-heading" | "love-heading" | "date-heading" | "story-eyebrow" | "story-hint"
   | "events-eyebrow" | "events-heading" | "flip-hint" | "event-map" | "countdown-heading"
   | "rsvp-eyebrow" | "rsvp-title" | "rsvp-accept" | "rsvp-decline"
   | "footer-blessing" | "footer-button" | "footer-love";
@@ -206,6 +206,7 @@ export interface WeddingData {
     story_text?: string;
     blessing_families?: string[];
     signoff_names?: string[];
+    love_names?: string[]; // optional second sign-off, "With love"
     first?: "bride" | "groom"; // whose name, parents and family come first (src/lib/coupleOrder.ts). Missing = the template's own order
   };
   assets: {
@@ -229,7 +230,7 @@ export interface WeddingData {
   show_seat_counts?: boolean; // "N seats reserved" on each event for the guest (default on)
   occasion_label?: string;   // e.g., "wedding ceremony" or "50th Anniversary Celebration"
   theme_texts?: Record<string, CustomTextSection>;
-  /** Lines the templates write themselves ("We cordially invite"), reworded in the dashboard. Missing or "" = the template's own. */
+  /** Lines the templates write themselves ("We cordially invite"), reworded in the dashboard. Missing = the template's own, "" = not shown. */
   wording?: Partial<Record<WordingKey, string>>;
   /** "#rrggbb" per data-adj key, "{key}-bg" for what is behind it. Missing = the template's own colour. Event cards: see WeddingEvent.colors. */
   text_colors?: Record<string, string>;

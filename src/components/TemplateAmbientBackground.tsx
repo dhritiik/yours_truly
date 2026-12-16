@@ -89,36 +89,48 @@ interface EffectProps {
   fallDistance: number;
 }
 
+/**
+ * What falls through the section, spread evenly over its whole length from the first frame
+ * (the R2 low-discrepancy sequence), so every screenful has some and they never bunch up.
+ * CSS keyframes (petal-fall in globals.css) run on the compositor, so this many stay smooth.
+ */
+function useFalling(fallDistance: number, speed: number, offset = 0) {
+  const spacing = useParticleBudget(1000) < 1000 ? 95 : 60; // px of section per item, phone / larger
+  const travel = fallDistance + 120;
+  const count = Math.min(80, Math.round(travel / spacing));
+  return useMemo(() => Array.from({ length: count }, (_, i) => {
+    const n = i + 1 + offset, part = (k: number) => (n * k) % 1;
+    const seconds = travel / (speed * (0.8 + 0.4 * part(0.414)));
+    return {
+      id: i,
+      grow: part(0.2361), // 0 to 1, for its size
+      style: {
+        left: `${part(0.5698) * 100}%`, top: -60, willChange: "transform",
+        animation: `petal-fall ${seconds.toFixed(1)}s linear ${(-part(0.7549) * seconds).toFixed(1)}s infinite`,
+        "--fall": `${travel}px`, "--sway": `${(part(0.3247) * 2 - 1) * 40}px`, "--turn": `${n % 2 ? 360 : -360}deg`,
+      } as React.CSSProperties,
+    };
+  }), [count, travel, speed, offset]);
+}
+
+// Lives here rather than globals.css so it ships with the only code that uses it.
+const PETAL_FALL = `@keyframes petal-fall {
+  25% { transform: translate(var(--sway), calc(var(--fall) * 0.25)) rotate(calc(var(--turn) * 0.75)); }
+  50% { transform: translate(0, calc(var(--fall) * 0.5)) rotate(calc(var(--turn) * 1.5)); }
+  75% { transform: translate(calc(var(--sway) * -1), calc(var(--fall) * 0.75)) rotate(calc(var(--turn) * 2.25)); }
+  100% { transform: translate(0, var(--fall)) rotate(calc(var(--turn) * 3)); }
+}`;
+
 // 1. MAYRA: Floating Marigolds
 const PetalsEffect = memo(function PetalsEffect({ imageUrl, fallDistance }: EffectProps) {
-  const count = useParticleBudget(25);
-  const petals = useMemo(() => Array.from({ length: count }).map((_, i) => ({
-    id: i,
-    left: `${Math.random() * 100}%`,
-    delay: Math.random() * 5,
-    duration: 5 + Math.random() * 5,
-    size: 15 + Math.random() * 20,
-    rotateStart: Math.random() * 360,
-    drift: Math.random() * 60 - 30,
-  })), [imageUrl, count]);
-
-  const travel = fallDistance + 120;
-
+  const petals = useFalling(fallDistance, 70);
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
+      <style>{PETAL_FALL}</style>
       {petals.map((p) => (
-        <motion.img
-          key={p.id}
-          src={imageUrl || withBasePath("/marigold.webp")}
-          alt=""
-          aria-hidden
-          loading="lazy"
-          decoding="async"
-          className="absolute object-contain opacity-90"
-          style={{ left: p.left, top: -60, width: p.size, height: p.size, ...LAYER_STYLE }}
-          animate={{ y: [0, travel], rotate: [p.rotateStart, p.rotateStart + 360], x: [0, p.drift] }}
-          transition={{ duration: p.duration * (travel / 800), repeat: Infinity, ease: "linear", delay: p.delay }}
-        />
+        // eslint-disable-next-line @next/next/no-img-element
+        <img key={p.id} src={imageUrl || withBasePath("/marigold.webp")} alt="" aria-hidden decoding="async"
+          className="absolute object-contain opacity-90" style={{ ...p.style, width: 15 + p.grow * 18, height: 15 + p.grow * 18 }} />
       ))}
     </div>
   );
@@ -182,62 +194,19 @@ const BhaktiEffect = memo(function BhaktiEffect({ imageUrl, fallDistance }: Effe
 
 // 3. WEDDING: Roses & Rice (Aksat)
 const WeddingEffect = memo(function WeddingEffect({ imageUrl, fallDistance }: EffectProps) {
-  const count = useParticleBudget(20);
-  const rice = useMemo(() => Array.from({ length: count }).map((_, i) => ({
-    id: i, left: `${Math.random() * 100}%`, duration: 3 + Math.random() * 2, delay: Math.random() * 3,
-  })), [count]);
-  const roses = useMemo(() => Array.from({ length: count }).map((_, i) => ({
-    id: i, left: `${Math.random() * 100}%`, delay: Math.random() * 5, duration: 6 + Math.random() * 3,
-    size: 20 + Math.random() * 20, rotateStart: Math.random() * 360, drift: Math.random() * 60 - 30,
-  })), [count]);
-
-  const travel = fallDistance + 120;
-
+  const roses = useFalling(fallDistance, 70);
+  const rice = useFalling(fallDistance, 110, 100);
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
-      {imageUrl ? (
-        roses.map((r) => (
-          <motion.img
-            key={`custom-rose-${r.id}`}
-            src={imageUrl}
-            alt=""
-            aria-hidden
-            loading="lazy"
-            decoding="async"
-            className="absolute object-contain opacity-90"
-            style={{ left: r.left, top: -60, width: r.size, height: r.size, ...LAYER_STYLE }}
-            animate={{ y: [0, travel], rotate: [r.rotateStart, r.rotateStart + 360], x: [0, r.drift] }}
-            transition={{ duration: r.duration * (travel / 800), repeat: Infinity, ease: "linear", delay: r.delay }}
-          />
-        ))
-      ) : (
-        <>
-          {rice.map((r) => (
-            <motion.div
-              key={`rice-${r.id}`}
-              aria-hidden
-              className="absolute bg-white/90 rounded-full"
-              style={{ left: r.left, top: -20, width: "5px", height: "8px", ...LAYER_STYLE }}
-              animate={{ y: [0, travel], rotateX: [0, 360], rotateZ: [0, 45, 0] }}
-              transition={{ duration: r.duration * (travel / 800), repeat: Infinity, ease: "linear", delay: r.delay }}
-            />
-          ))}
-          {roses.map((r) => (
-            <motion.img
-              key={`rose-${r.id}`}
-              src={withBasePath("/rose.webp")}
-              alt=""
-              aria-hidden
-              loading="lazy"
-              decoding="async"
-              className="absolute object-contain opacity-90"
-              style={{ left: r.left, top: -60, width: r.size, height: r.size, ...LAYER_STYLE }}
-              animate={{ y: [0, travel], rotate: [r.rotateStart, r.rotateStart + 360], x: [0, r.drift] }}
-              transition={{ duration: r.duration * (travel / 800), repeat: Infinity, ease: "linear", delay: r.delay }}
-            />
-          ))}
-        </>
-      )}
+      <style>{PETAL_FALL}</style>
+      {!imageUrl && rice.map((r) => (
+        <div key={`rice-${r.id}`} aria-hidden className="absolute bg-white/90 rounded-full" style={{ ...r.style, width: 5, height: 8 }} />
+      ))}
+      {roses.map((r) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img key={`rose-${r.id}`} src={imageUrl || withBasePath("/rose.webp")} alt="" aria-hidden decoding="async"
+          className="absolute object-contain opacity-90" style={{ ...r.style, width: 20 + r.grow * 18, height: 20 + r.grow * 18 }} />
+      ))}
     </div>
   );
 });

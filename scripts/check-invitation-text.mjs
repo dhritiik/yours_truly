@@ -20,7 +20,7 @@ const edit = (key, value, item, n = 0) => textFields(w, sel(key, item))[n].set(v
 
 // Every field reads back what was typed, exactly, including when emptied, and never stores undefined (Firestore refuses it).
 const ITEM = { event: "a", story: "s1", dress: "a", countdown: "a", hero: "a", date: "a" };
-for (const key of ["hero-names", "bride-name", "groom-name", "bride-parents", "groom-parents", "families", "signoff", "religious-header", "blessing-intro",
+for (const key of ["hero-names", "bride-name", "groom-name", "bride-parents", "groom-parents", "families", "signoff", "love", "love-heading", "religious-header", "blessing-intro",
   "main-invite", "closing-message", "story-heading", "story-date", "story-title", "story-text", "event-group", "event-name", "event-when", "event-venue",
   "event-description", "event-parking", "dress-code", "countdown-event", "hero-date", "hero-venue", "invite-line", "occasion-line", "footer-blessing"]) {
   const s = sel(key, ITEM[key.split("-")[0]], "shown");
@@ -48,6 +48,12 @@ assert.deepEqual([textFields(w, sel("event-name", "gone")), textFields(w, sel("g
 assert.equal(textFields(w, sel("invite-line", undefined, "We cordially invite"))[0].value, "We cordially invite");
 const worded = edit("invite-line", "Please join us,");
 assert.deepEqual(wordingFields(worded, sel("rsvp-title", undefined, "RSVP")).map((f) => f.value), ["Please join us,", "RSVP"]);
+
+// Emptied stays empty; only the reset brings back the template's own wording, and leaves the other lines alone.
+const blank = textFields(worded, sel("rsvp-title"))[0].set("");
+assert.equal(textFields(blank, sel("rsvp-title", undefined, "RSVP"))[0].value, "");
+assert.deepEqual(textFields(blank, sel("rsvp-title"))[0].reset().wording, worded.wording);
+assert.equal(textFields(w, sel("rsvp-title"))[0].reset, undefined);
 
 // Every data-adj in the code is either editable text or known to have none.
 const NO_TEXT = ["guest-line", "guest-name", "hero-guest", "event-seats", "countdown", "rsvp-text", "rsvp-buttons", "hero-logo", "footer-logo", "ampersand", "flute", "event-flower"];

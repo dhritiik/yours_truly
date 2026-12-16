@@ -13,6 +13,7 @@ import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScro
 import { Hanken_Grotesk, Italiana } from "next/font/google";
 import type { Guest, WeddingData, WeddingEvent } from "@/lib/types";
 import RsvpSection from "@/components/RsvpSection";
+import Signoff from "@/components/Signoff";
 import StorySection from "@/components/StorySection";
 import DressCodeBlock from "@/components/DressCodeBlock";
 import FilmIntro, { MusicButton } from "@/components/FilmIntro";
@@ -117,7 +118,6 @@ export default function EternityTemplate({ wedding, guest, skipEnvelope = false 
   const events = useMemo(() => getVisibleEvents(wedding.events, guest), [wedding.events, guest]);
   const main = getMainEvent(events);
 
-  const { signoff_names } = wedding.couple;
   const { first, second, families } = coupleOrder(wedding.couple);
   const logo = wedding.assets.logo_image && !wedding.assets.logo_image.endsWith(DEFAULT_LOGO) ? cldImagePreset(wedding.assets.logo_image, "logo") : "";
   const photo = wedding.assets.hero_image && !wedding.assets.hero_image.endsWith(DEFAULT_HERO) ? cldImagePreset(wedding.assets.hero_image, "hero") : "";
@@ -190,9 +190,7 @@ export default function EternityTemplate({ wedding, guest, skipEnvelope = false 
               <div className={s.closing}>
                 <RenderCustomText adj="closing-message" data={wedding.theme_texts?.closing_message} defaultColor="" defaultItalic={false} defaultText="As they embark on their journey of love and togetherness, your presence will make their special day even more memorable." />
               </div>
-              {!!signoff_names?.length && (
-                <p data-adj="signoff" className={s.signoff}><span data-adj="signoff-heading" className="block"><Wording k="signoff-heading">With best compliments</Wording></span> {signoff_names.map((n, i) => <strong key={i}>{n}</strong>)}</p>
-              )}
+              <Signoff couple={wedding.couple} className={s.signoff} />
             </div>
             <div className={s.detail} aria-hidden />
           </section>

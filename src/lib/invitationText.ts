@@ -23,6 +23,7 @@ export interface TextField {
   placeholder?: string;
   color?: string; // its data-adj, when the element clicked holds several with a colour each
   set: (text: string) => WeddingData;
+  reset?: () => WeddingData; // back to the design's own wording, once changed
 }
 
 /** Keys showing text from the invitation's own fields. Keys in neither table are artwork, or filled in per guest. */
@@ -37,6 +38,7 @@ const FIELDS: Record<string, string[]> = {
   "bride-family": ["couple.bride_family"],
   "groom-family": ["couple.groom_family"],
   "signoff": ["couple.signoff_names"],
+  "love": ["couple.love_names"],
   "religious-header": ["couple.religious_header"],
   "blessing-intro": ["texts.blessing_intro"],
   "main-invite": ["texts.main_invite"],
@@ -72,6 +74,7 @@ const WORDING: Record<WordingKey, string> = {
   "occasion-line": "Line after the guest's name",
   "families-heading": "Families heading",
   "signoff-heading": "Sign-off heading",
+  "love-heading": "\"With love\" heading",
   "date-heading": "Date heading",
   "story-eyebrow": "Line above the story heading",
   "story-hint": "Story hint",
@@ -165,13 +168,17 @@ export function wordingFields(w: WeddingData, sel: Selection | null): TextField[
   return keys.map((k) => wordingField(w, k, k === sel?.key ? sel.text : ""));
 }
 
-const wordingField = (w: WeddingData, key: WordingKey, shown: string): TextField => ({
-  id: `texts.wording.${key}`,
-  label: WORDING[key],
-  value: w.wording?.[key] ?? shown,
-  placeholder: "Empty = the design's own wording",
-  set: (text) => ({ ...w, wording: { ...w.wording, [key]: text } }),
-});
+function wordingField(w: WeddingData, key: WordingKey, shown: string): TextField {
+  const { [key]: own, ...others } = w.wording ?? {};
+  return {
+    id: `texts.wording.${key}`,
+    label: WORDING[key],
+    value: own ?? shown,
+    placeholder: key === "rsvp-accept" || key === "rsvp-decline" ? "Empty = the design's own wording" : "Empty = not shown",
+    set: (text) => ({ ...w, wording: { ...w.wording, [key]: text } }),
+    reset: own === undefined ? undefined : () => ({ ...w, wording: others }),
+  };
+}
 
 function field(w: WeddingData, id: string, item = ""): TextField | null {
   const [section, name] = id.split(".");
@@ -195,10 +202,11 @@ function field(w: WeddingData, id: string, item = ""): TextField | null {
       case "groom_parents": return couple("groom_parents", "Groom's parents", "groom-parents");
       case "bride_family": return family(0, "Bride's blessing family", "bride-family");
       case "groom_family": return family(1, "Groom's blessing family", "groom-family");
-      case "signoff_names": return {
-        id, label: "With best compliments (one name per line)",
-        value: (w.couple.signoff_names ?? []).join("\n"),
-        set: (text) => ({ ...w, couple: { ...w.couple, signoff_names: text ? text.split("\n") : [] } }),
+      case "signoff_names":
+      case "love_names": return {
+        id, label: `${name === "love_names" ? "With love" : "With best compliments"} (one name per line)`,
+        value: (w.couple[name] ?? []).join("\n"),
+        set: (text) => ({ ...w, couple: { ...w.couple, [name]: text ? text.split("\n") : [] } }),
       };
       case "religious_header": return { id, label: "Religious / blessing header", value: w.religious_header ?? "", set: (text) => ({ ...w, religious_header: text }) };
     }

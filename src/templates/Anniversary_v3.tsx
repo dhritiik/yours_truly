@@ -552,6 +552,14 @@ export default function AnniversaryTemplate({ wedding, guest, skipEnvelope = fal
                   </p>
                 </motion.div>
               )}
+              {!!wedding.couple.love_names?.length && (
+                <motion.div data-adj="love" className="mt-5" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8, delay: 0.8 }}>
+                  <p data-adj="love-heading" className="font-display text-sage-dark text-sm mb-1"><Wording k="love-heading">With Love</Wording></p>
+                  <p className="font-display text-gold text-lg md:text-base font-bold">
+                    {wedding.couple.love_names.map((n, i) => <span key={i} className="block">{n}</span>)}
+                  </p>
+                </motion.div>
+              )}
               
               <motion.div className="flex items-center justify-center gap-4 mt-6" initial={{ opacity: 0, scale: 0 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 0.6, delay: 0.9 }}>
                 <div className="h-px w-16 md:w-24 bg-gold/50" />

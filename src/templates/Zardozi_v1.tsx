@@ -13,6 +13,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Crimson_Pro, Elsie_Swash_Caps } from "next/font/google";
 import type { Guest, WeddingData, WeddingEvent } from "@/lib/types";
 import RsvpSection from "@/components/RsvpSection";
+import Signoff from "@/components/Signoff";
 import StorySection from "@/components/StorySection";
 import DressCodeBlock from "@/components/DressCodeBlock";
 import FilmIntro, { MusicButton } from "@/components/FilmIntro";
@@ -153,7 +154,6 @@ export default function ZardoziTemplate({ wedding, guest, skipEnvelope = false }
   const events = useMemo(() => getVisibleEvents(wedding.events, guest), [wedding.events, guest]);
   const main = getMainEvent(events);
 
-  const { signoff_names } = wedding.couple;
   const { first, second, families } = coupleOrder(wedding.couple);
   const logo = cldImagePreset(wedding.assets.logo_image, "logo") || art("crest");
   const photo = wedding.assets.hero_image && !wedding.assets.hero_image.endsWith(DEFAULT_HERO) ? cldImagePreset(wedding.assets.hero_image, "hero") : "";
@@ -230,16 +230,13 @@ export default function ZardoziTemplate({ wedding, guest, skipEnvelope = false }
               </div>
               {guest?.custom_note?.trim() && <p className={s.note}>{guest.custom_note.trim()}</p>}
               <RenderCustomText adj="closing-message" data={wedding.theme_texts?.closing_message} defaultColor="" defaultText="As they embark on their journey of love and togetherness, your presence will make their special day even more memorable." />
-              {!!signoff_names?.length && (
-                <p data-adj="signoff" className={s.signoff}><span data-adj="signoff-heading" className="block"><Wording k="signoff-heading">With best compliments</Wording></span> {signoff_names.map((n, i) => <strong key={i}>{n}</strong>)}</p>
-              )}
+              <Signoff couple={wedding.couple} className={s.signoff} />
             </div>
           </section>
 
           <div className={s.story}><StorySection wedding={wedding} variant="zardozi" /></div>
 
           <section id="events" className={s.events}>
-            <AmbientBackground transparent currentTheme={ambient.theme} customParticleUrl={cldImagePreset(ambient.particleUrl, "particle") || undefined} />
             <div className={s.edging} aria-hidden />
             <div className={s.eventsInner}>
               <h2 data-adj="events-heading" className={`${s.display} ${s.heading}`}><Wording k="events-heading">The celebrations</Wording></h2>
@@ -253,6 +250,8 @@ export default function ZardoziTemplate({ wedding, guest, skipEnvelope = false }
                 </div>
               ))}
             </div>
+            {/* Last, so it falls in front of the hoops; the words are lifted above it. */}
+            <AmbientBackground transparent currentTheme={ambient.theme} customParticleUrl={cldImagePreset(ambient.particleUrl, "particle") || undefined} />
           </section>
 
           {main && <SaveTheDate main={main} events={events} createdAt={wedding.created_at} />}

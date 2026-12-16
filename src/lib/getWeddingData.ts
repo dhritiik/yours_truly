@@ -34,6 +34,7 @@ function paintedDemo(slug: string): WeddingData {
       groom_parents: "Mr. Dev & Mrs. Anjali Bhandari",
       blessing_families: ["The Rathore Family", "The Bhandari Family"],
       signoff_names: ["Aarav", "Tara", "Rohan"],
+      love_names: ["Kiara, Vihaan, Anvi"],
     },
     assets: { hero_image: "", logo_image: "" },
     religious_header: "॥ श्री गणेशाय नमः ॥",
