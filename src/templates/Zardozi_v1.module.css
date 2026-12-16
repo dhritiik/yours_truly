@@ -62,7 +62,7 @@
 /* ── Events: one hoop each, sewn as it scrolls in ── */
 .events { position: relative; background: var(--zd-wine) var(--silk) calc(50% + 72px) 50% / 290px; color: #fbf1df; padding: clamp(140px, 22cqw, 230px) 22px clamp(70px, 11cqw, 120px); overflow: hidden; }
 .eventsInner { max-width: 980px; margin: 0 auto; }
-.events .edging, .events .heading, .groupTitle, .details > * { position: relative; z-index: 1; } /* above the falling petals */
+.events .edging, .events .heading, .groupTitle, .hoop, .details > * { position: relative; z-index: 1; } /* petals fall behind the words and pictures */
 .events .edging { position: absolute; }
 .details > * { text-shadow: 0 0 5px var(--zd-wine), 0 0 2px var(--zd-wine); }
 .details > .button { text-shadow: none; }

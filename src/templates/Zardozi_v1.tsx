@@ -250,7 +250,7 @@ export default function ZardoziTemplate({ wedding, guest, skipEnvelope = false }
                 </div>
               ))}
             </div>
-            {/* Last, so it falls in front of the hoops; the words are lifted above it. */}
+            {/* Last, so it falls over the cloth; the words and hoops are lifted above it. */}
             <AmbientBackground transparent currentTheme={ambient.theme} customParticleUrl={cldImagePreset(ambient.particleUrl, "particle") || undefined} />
           </section>
 

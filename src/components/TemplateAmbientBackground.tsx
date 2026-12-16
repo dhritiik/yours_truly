@@ -95,7 +95,7 @@ interface EffectProps {
  * CSS keyframes (petal-fall in globals.css) run on the compositor, so this many stay smooth.
  */
 function useFalling(fallDistance: number, speed: number, offset = 0) {
-  const spacing = useParticleBudget(1000) < 1000 ? 95 : 60; // px of section per item, phone / larger
+  const spacing = useParticleBudget(1000) < 1000 ? 150 : 100; // px of section per item, phone / larger
   const travel = fallDistance + 120;
   const count = Math.min(80, Math.round(travel / spacing));
   return useMemo(() => Array.from({ length: count }, (_, i) => {
@@ -130,7 +130,7 @@ const PetalsEffect = memo(function PetalsEffect({ imageUrl, fallDistance }: Effe
       {petals.map((p) => (
         // eslint-disable-next-line @next/next/no-img-element
         <img key={p.id} src={imageUrl || withBasePath("/marigold.webp")} alt="" aria-hidden decoding="async"
-          className="absolute object-contain opacity-90" style={{ ...p.style, width: 15 + p.grow * 18, height: 15 + p.grow * 18 }} />
+          className="absolute object-contain opacity-50" style={{ ...p.style, width: 15 + p.grow * 18, height: 15 + p.grow * 18 }} />
       ))}
     </div>
   );
@@ -200,12 +200,12 @@ const WeddingEffect = memo(function WeddingEffect({ imageUrl, fallDistance }: Ef
     <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
       <style>{PETAL_FALL}</style>
       {!imageUrl && rice.map((r) => (
-        <div key={`rice-${r.id}`} aria-hidden className="absolute bg-white/90 rounded-full" style={{ ...r.style, width: 5, height: 8 }} />
+        <div key={`rice-${r.id}`} aria-hidden className="absolute bg-white/50 rounded-full" style={{ ...r.style, width: 5, height: 8 }} />
       ))}
       {roses.map((r) => (
         // eslint-disable-next-line @next/next/no-img-element
         <img key={`rose-${r.id}`} src={imageUrl || withBasePath("/rose.webp")} alt="" aria-hidden decoding="async"
-          className="absolute object-contain opacity-90" style={{ ...r.style, width: 20 + r.grow * 18, height: 20 + r.grow * 18 }} />
+          className="absolute object-contain opacity-50" style={{ ...r.style, width: 20 + r.grow * 18, height: 20 + r.grow * 18 }} />
       ))}
     </div>
   );
