@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * TEMPLATE 1: SaloniJay_v1 (Elegant Indian Wedding)
+ * TEMPLATE 1: Epistle_v1 (Elegant Indian Wedding)
  * Refactored for 100% exact UI fidelity based on elegant-invite.
  * Accepts `WeddingData` via props.
  */

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * TEMPLATE: RoseCourt_v1 ("Rose Court")
+ * TEMPLATE: Dilruba_v1 ("Rose Court")
  * A watercolour Mughal garden in sage and ivory: a curtain of jasmine and roses parts, the
  * names write themselves in, guests brush petals off the date, events bloom along a climbing
  * vine, and petals can be showered at the end. Same WeddingData/Guest contract as the others.
@@ -24,7 +24,7 @@ import { withBasePath } from "@/lib/basePath";
 import { coupleOrder } from "@/lib/coupleOrder";
 import { cldImagePreset, cldVideo } from "@/lib/cloudinary";
 import { getAmbient, getEventDate, getEventEmblem, getGuestEventSeats, getMainEvent, getVisibleEvents, groupEvents } from "@/lib/templateEvents";
-import s from "./RoseCourt_v1.module.css";
+import s from "./Dilruba_v1.module.css";
 
 const display = Bellefair({ weight: "400", subsets: ["latin"], variable: "--tpl-display", display: "swap" });
 const script = Petit_Formal_Script({ weight: "400", subsets: ["latin"], variable: "--rc-script", display: "swap" });

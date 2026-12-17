@@ -34,7 +34,7 @@ import { readCachedGuest, writeCachedGuest } from "@/lib/guestCache";
 import dynamic from "next/dynamic";
 
 // Dynamic per-template imports — each template's JS is only loaded when needed.
-const SaloniJayTemplate = dynamic(() => import("@/templates/SaloniJay_v1"), {
+const SaloniJayTemplate = dynamic(() => import("@/templates/Epistle_v1"), {
   loading: () => <FullPageSpinner />,
   ssr: false,
 });
@@ -46,15 +46,15 @@ const AnniversaryTemplate = dynamic(() => import("@/templates/Anniversary_v3"), 
   loading: () => <FullPageSpinner />,
   ssr: false,
 });
-const RoyalInvitesTemplate = dynamic(() => import("@/templates/RoyalInvites_v1"), {
+const RoyalInvitesTemplate = dynamic(() => import("@/templates/Noor_v1"), {
   loading: () => <FullPageSpinner />,
   ssr: false,
 });
-const LotusLakeTemplate = dynamic(() => import("@/templates/LotusLake_v1"), {
+const LotusLakeTemplate = dynamic(() => import("@/templates/Pushkar_v1"), {
   loading: () => <FullPageSpinner />,
   ssr: false,
 });
-const RoseCourtTemplate = dynamic(() => import("@/templates/RoseCourt_v1"), {
+const RoseCourtTemplate = dynamic(() => import("@/templates/Dilruba_v1"), {
   loading: () => <FullPageSpinner />,
   ssr: false,
 });
@@ -62,11 +62,11 @@ const ZardoziTemplate = dynamic(() => import("@/templates/Zardozi_v1"), {
   loading: () => <FullPageSpinner />,
   ssr: false,
 });
-const HaveliGateTemplate = dynamic(() => import("@/templates/HaveliGate_v1"), {
+const HaveliGateTemplate = dynamic(() => import("@/templates/Attalika_v1"), {
   loading: () => <FullPageSpinner />,
   ssr: false,
 });
-const MorPankhTemplate = dynamic(() => import("@/templates/MorPankh_v1"), {
+const MorPankhTemplate = dynamic(() => import("@/templates/Mor_v1"), {
   loading: () => <FullPageSpinner />,
   ssr: false,
 });
@@ -74,7 +74,7 @@ const RajwadaTemplate = dynamic(() => import("@/templates/Rajwada_v1"), {
   loading: () => <FullPageSpinner />,
   ssr: false,
 });
-const RoyalBaraatTemplate = dynamic(() => import("@/templates/RoyalBaraat_v1"), {
+const RoyalBaraatTemplate = dynamic(() => import("@/templates/Rajbari_v1"), {
   loading: () => <FullPageSpinner />,
   ssr: false,
 });
@@ -303,7 +303,7 @@ export default function WeddingPage({ wedding, guestSlug, linkKey }: WeddingPage
 
 function Template(commonProps: { wedding: WeddingData; guest: Guest | null }) {
   switch (commonProps.wedding.template_id) {
-    case "SaloniJay_v1":
+    case "Epistle_v1":
       return (
         <Suspense fallback={<FullPageSpinner />}>
           <SaloniJayTemplate {...commonProps} />
@@ -322,21 +322,21 @@ function Template(commonProps: { wedding: WeddingData; guest: Guest | null }) {
         </Suspense>
       );
 
-    case "RoyalInvites_v1":
+    case "Noor_v1":
       return (
         <Suspense fallback={<FullPageSpinner />}>
           <RoyalInvitesTemplate {...commonProps} />
         </Suspense>
       );
 
-    case "LotusLake_v1":
+    case "Pushkar_v1":
       return (
         <Suspense fallback={<FullPageSpinner />}>
           <LotusLakeTemplate {...commonProps} />
         </Suspense>
       );
 
-    case "RoseCourt_v1":
+    case "Dilruba_v1":
       return (
         <Suspense fallback={<FullPageSpinner />}>
           <RoseCourtTemplate {...commonProps} />
@@ -350,14 +350,14 @@ function Template(commonProps: { wedding: WeddingData; guest: Guest | null }) {
         </Suspense>
       );
 
-    case "HaveliGate_v1":
+    case "Attalika_v1":
       return (
         <Suspense fallback={<FullPageSpinner />}>
           <HaveliGateTemplate {...commonProps} />
         </Suspense>
       );
 
-    case "MorPankh_v1":
+    case "Mor_v1":
       return (
         <Suspense fallback={<FullPageSpinner />}>
           <MorPankhTemplate {...commonProps} />
@@ -371,7 +371,7 @@ function Template(commonProps: { wedding: WeddingData; guest: Guest | null }) {
         </Suspense>
       );
 
-    case "RoyalBaraat_v1":
+    case "Rajbari_v1":
       return (
         <Suspense fallback={<FullPageSpinner />}>
           <RoyalBaraatTemplate {...commonProps} />

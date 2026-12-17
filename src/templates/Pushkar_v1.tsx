@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * TEMPLATE: LotusLake_v1 ("Lotus Lake")
+ * TEMPLATE: Pushkar_v1 ("Lotus Lake")
  * A Pichwai-style painting: a lotus opens onto a marble palace at dawn, each event is a
  * lotus that blooms on the jade water, and the invite ends on the same lake at dusk,
  * where guests can float a lamp. Same WeddingData/Guest contract as the other templates.
@@ -24,7 +24,7 @@ import { withBasePath } from "@/lib/basePath";
 import { coupleOrder } from "@/lib/coupleOrder";
 import { cldImagePreset, cldVideo } from "@/lib/cloudinary";
 import { getAmbient, getEventDate, getEventEmblem, getGuestEventSeats, getMainEvent, getVisibleEvents, groupEvents } from "@/lib/templateEvents";
-import s from "./LotusLake_v1.module.css";
+import s from "./Pushkar_v1.module.css";
 
 const display = Rosarivo({ weight: "400", style: ["normal", "italic"], subsets: ["latin"], variable: "--tpl-display", display: "swap" });
 const body = Cormorant_Garamond({ style: ["normal", "italic"], subsets: ["latin"], variable: "--font-body", display: "swap" }); // also feeds the font-body class in shared sections

@@ -1,5 +1,5 @@
 /**
- * Event logic shared by the painted templates (LotusLake_v1, RoseCourt_v1):
+ * Event logic shared by the painted templates (Pushkar_v1, Dilruba_v1):
  * which events a guest sees, which one is the main event and when it is, and
  * the artwork / ambient effect that goes with them.
  * Self-check: node scripts/check-template-events.mjs

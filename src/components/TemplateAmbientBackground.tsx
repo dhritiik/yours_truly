@@ -4,8 +4,8 @@
  * TemplateAmbientBackground
  *
  * Shared ambient particle-effect background used by every invitation template
- * (SaloniJay_v1, WeddingElegant_v2, Anniversary_v3, RoyalInvites_v1, LotusLake_v1, RoseCourt_v1,
- * Zardozi_v1, HaveliGate_v1, MorPankh_v1, Rajwada_v1, RoyalBaraat_v1, Eternity_v1).
+ * (Epistle_v1, WeddingElegant_v2, Anniversary_v3, Noor_v1, Pushkar_v1, Dilruba_v1,
+ * Zardozi_v1, Attalika_v1, Mor_v1, Rajwada_v1, Rajbari_v1, Eternity_v1).
  *
  * This used to be copy-pasted into each of the 4 template files (~90 lines
  * duplicated x4 = ~360 lines of identical code). Consolidating it here means:

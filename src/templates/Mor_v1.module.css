@@ -1,4 +1,4 @@
-/* Mor Pankh. Container queries, not media queries: see LotusLake_v1.module.css. */
+/* Mor Pankh. Container queries, not media queries: see Pushkar_v1.module.css. */
 .root {
   --mp-ink: #123440; --mp-teal: #0c3548; --mp-peacock: #0f5563; --mp-blue: #1d3f9c; --mp-ivory: #f3f5e6; --mp-gold: #f3cf7a;
   position: fixed; inset: 0; container-type: size; background: var(--mp-teal); color: var(--mp-ink);

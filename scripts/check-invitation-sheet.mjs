@@ -62,7 +62,7 @@ const eventAnswer = (sheets, eventNo, label, value) => {
 };
 
 const current = {
-  wedding_id: "c1", slug: "", template_id: "RoyalInvites_v1",
+  wedding_id: "c1", slug: "", template_id: "Noor_v1",
   couple: { bride: "Old", groom: "Old", blessing_families: ["Old bride fam", "Old groom fam"] },
   assets: { hero_image: "/hero.webp", logo_image: "/logo.webp" },
   events: [

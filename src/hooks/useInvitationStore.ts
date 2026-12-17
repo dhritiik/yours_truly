@@ -1,4 +1,5 @@
 "use client";
+import { currentTemplateId } from "@/lib/legacyTemplateId";
 
 import { oneLine } from "@/lib/utils";
 import { useState, useEffect, useCallback, useRef } from "react";
@@ -28,7 +29,7 @@ function createDefaultWedding(customerId: string): WeddingData {
   return {
     wedding_id: customerId,
     slug: "",
-    template_id: "SaloniJay_v1",
+    template_id: "Epistle_v1",
     couple: {
       bride: "",
       groom: "",
@@ -101,7 +102,7 @@ export function useInvitationStore(customerId: string | null) {
     const docRef = doc(db, "customers", customerId, "invitation", "draft");
     getDoc(docRef).then((snap) => {
       if (snap.exists()) {
-        const data = snap.data() as WeddingData;
+        const data = currentTemplateId(snap.data() as WeddingData);
         setWedding(data);
         lastSavedRef.current = JSON.stringify(data); // track initial load as "saved"
       } else {
@@ -179,28 +180,28 @@ export function useInvitationStore(customerId: string | null) {
       } else if (templateId === "WeddingElegant_v2") {
         newHero = withBasePath("/hero-wedding2.webp");
         newLogo = withBasePath("/logo-wedding2.webp");
-      } else if (templateId === "RoyalInvites_v1") {
+      } else if (templateId === "Noor_v1") {
         newHero = withBasePath("/wedding-new-inv-fr-card-m-v01.webp");
         newLogo = withBasePath("/wedding-new-Menu_background.webp");
-      } else if (templateId === "LotusLake_v1") {
+      } else if (templateId === "Pushkar_v1") {
         newHero = withBasePath("/lotus-lake-hero-m.webp");
         newLogo = withBasePath("/lotus-lake-crest.webp");
-      } else if (templateId === "RoseCourt_v1") {
+      } else if (templateId === "Dilruba_v1") {
         newHero = withBasePath("/rose-court-hero-m.webp");
         newLogo = withBasePath("/rose-court-crest.webp");
       } else if (templateId === "Zardozi_v1") {
         newHero = withBasePath("/zardozi-hero-m.webp");
         newLogo = withBasePath("/zardozi-crest.webp");
-      } else if (templateId === "HaveliGate_v1") {
+      } else if (templateId === "Attalika_v1") {
         newHero = withBasePath("/haveli-gate-hero-m.webp");
         newLogo = withBasePath("/haveli-gate-crest.webp");
-      } else if (templateId === "MorPankh_v1") {
+      } else if (templateId === "Mor_v1") {
         newHero = withBasePath("/mor-pankh-hero-m.webp");
         newLogo = withBasePath("/mor-pankh-crest.webp");
       } else if (templateId === "Rajwada_v1") {
         newHero = withBasePath("/rajwada-hero-m.webp");
         newLogo = withBasePath("/rajwada-crest.webp");
-      } else if (templateId === "RoyalBaraat_v1") {
+      } else if (templateId === "Rajbari_v1") {
         newHero = withBasePath("/royal-baraat-hero-m.webp");
         newLogo = withBasePath("/royal-baraat-crest.webp");
       } else if (templateId === "Eternity_v1") {

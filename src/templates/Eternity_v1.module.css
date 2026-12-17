@@ -1,4 +1,4 @@
-/* Eternity. Container queries, not media queries: see LotusLake_v1.module.css. */
+/* Eternity. Container queries, not media queries: see Pushkar_v1.module.css. */
 .root {
   --et-lacquer: #2b060d; --et-wine: #5d0f1e; --et-pearl: #f2f1f1; --et-ink: #211a1c; --et-soft: #6d6265; --et-gold: #b08d55; --et-line: #211a1c2e;
   position: fixed; inset: 0; container-type: size; background: var(--et-lacquer); color: var(--et-ink);

@@ -1,3 +1,4 @@
+import { currentTemplateId } from "@/lib/legacyTemplateId";
 import { doc, getDoc, Timestamp } from "firebase/firestore";
 import { unstable_cache } from "next/cache";
 
@@ -6,13 +7,13 @@ import { WeddingData } from "@/lib/types";
 
 /** Sample couple and venue for each painted template's demo invite. */
 const PAINTED_DEMOS: Record<string, { template_id: WeddingData["template_id"]; bride: string; groom: string; venue: string; ambient?: "none" }> = {
-  "lotus-lake-demo": { template_id: "LotusLake_v1", bride: "Ishani", groom: "Vivaan", venue: "Amrit Lake Palace, Pichola Road, Udaipur" },
-  "rose-court-demo": { template_id: "RoseCourt_v1", bride: "Naina", groom: "Kabir", venue: "Gulab Bagh Haveli, Civil Lines, Jaipur" },
+  "lotus-lake-demo": { template_id: "Pushkar_v1", bride: "Ishani", groom: "Vivaan", venue: "Amrit Lake Palace, Pichola Road, Udaipur" },
+  "rose-court-demo": { template_id: "Dilruba_v1", bride: "Naina", groom: "Kabir", venue: "Gulab Bagh Haveli, Civil Lines, Jaipur" },
   "zardozi-demo": { template_id: "Zardozi_v1", bride: "Meher", groom: "Arjun", venue: "Resham Mahal Gardens, Ring Road, Surat" },
-  "haveli-gate-demo": { template_id: "HaveliGate_v1", bride: "Anaya", groom: "Veer", venue: "Chitra Haveli, Old City, Jodhpur" },
-  "mor-pankh-demo": { template_id: "MorPankh_v1", bride: "Radhika", groom: "Madhav", venue: "Kadamba Gardens, Parikrama Marg, Vrindavan" },
+  "haveli-gate-demo": { template_id: "Attalika_v1", bride: "Anaya", groom: "Veer", venue: "Chitra Haveli, Old City, Jodhpur" },
+  "mor-pankh-demo": { template_id: "Mor_v1", bride: "Radhika", groom: "Madhav", venue: "Kadamba Gardens, Parikrama Marg, Vrindavan" },
   "rajwada-demo": { template_id: "Rajwada_v1", bride: "Padmini", groom: "Ranvijay", venue: "Gulab Mahal Palace, Amer Road, Jaipur" },
-  "royal-baraat-demo": { template_id: "RoyalBaraat_v1", bride: "Suhana", groom: "Aditya", venue: "Suryagarh Palace, Lake Road, Udaipur" },
+  "royal-baraat-demo": { template_id: "Rajbari_v1", bride: "Suhana", groom: "Aditya", venue: "Suryagarh Palace, Lake Road, Udaipur" },
   "eternity-demo": { template_id: "Eternity_v1", bride: "Myra", groom: "Ahaan", venue: "The Glasshouse, Worli Sea Face, Mumbai", ambient: "none" },
 };
 
@@ -79,7 +80,7 @@ export const getWeddingData = unstable_cache(
       return {
         wedding_id: "demo_1",
         slug: "saloni-jay-demo",
-        template_id: "SaloniJay_v1",
+        template_id: "Epistle_v1",
         couple: {
           bride: "Saloni",
           groom: "Jay",
@@ -180,7 +181,7 @@ export const getWeddingData = unstable_cache(
       // server -> client component boundary (or the JSON cache) either.
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { owner_uid, expire_at, ...publicData } = data;
-      return expired ? { ...publicData, expired: true } : publicData;
+      return currentTemplateId(expired ? { ...publicData, expired: true } : publicData);
     } catch (error) {
       console.error("Error fetching wedding data:", error);
       return null;

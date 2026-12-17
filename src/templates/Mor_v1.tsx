@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * TEMPLATE: MorPankh_v1 ("Mor Pankh")
+ * TEMPLATE: Mor_v1 ("Mor Pankh")
  * Krishna's peacock feather: a fan of plumes sweeps apart onto the moonlit Yamuna, each
  * event opens its own tail fan, the countdown sits in feather eyes, and guests can play a
  * bansuri (flute) at the end. Same WeddingData/Guest contract as the other templates.
@@ -24,7 +24,7 @@ import { withBasePath } from "@/lib/basePath";
 import { coupleOrder } from "@/lib/coupleOrder";
 import { cldImagePreset, cldVideo } from "@/lib/cloudinary";
 import { getAmbient, getEventDate, getEventEmblem, getGuestEventSeats, getMainEvent, getVisibleEvents } from "@/lib/templateEvents";
-import s from "./MorPankh_v1.module.css";
+import s from "./Mor_v1.module.css";
 
 const display = Cormorant_Upright({ weight: "600", subsets: ["latin"], variable: "--tpl-display", display: "swap" });
 const body = Crimson_Pro({ style: ["normal", "italic"], subsets: ["latin"], variable: "--font-body", display: "swap" });

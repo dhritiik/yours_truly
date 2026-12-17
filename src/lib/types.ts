@@ -197,7 +197,7 @@ export type WordingKey =
 export interface WeddingData {
   wedding_id: string;
   slug: string;              // e.g., "saloni-jay-2025"
-  template_id: "SaloniJay_v1" | "WeddingElegant_v2" | "Anniversary_v3" | "RoyalInvites_v1" | "LotusLake_v1" | "RoseCourt_v1" | "Zardozi_v1" | "HaveliGate_v1" | "MorPankh_v1" | "Rajwada_v1" | "RoyalBaraat_v1" | "Eternity_v1";
+  template_id: "Epistle_v1" | "WeddingElegant_v2" | "Anniversary_v3" | "Noor_v1" | "Pushkar_v1" | "Dilruba_v1" | "Zardozi_v1" | "Attalika_v1" | "Mor_v1" | "Rajwada_v1" | "Rajbari_v1" | "Eternity_v1";
   couple: {
     bride: string;
     groom: string;

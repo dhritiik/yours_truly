@@ -113,9 +113,9 @@ const EVENT_COLORS: Record<string, string> = {
 
 /** Those the template has. */
 export function eventColors(template: WeddingData["template_id"]): [key: string, label: string][] {
-  const flips = ["SaloniJay_v1", "WeddingElegant_v2", "Anniversary_v3"].includes(template);
+  const flips = ["Epistle_v1", "WeddingElegant_v2", "Anniversary_v3"].includes(template);
   const not = flips ? ["event-date", "event-time", "event-address", "event-parking", "event-map", "event-map-bg"]
-    : template === "RoyalInvites_v1" ? ["event-group", "event-name-bg", "event-date", "event-time", "event-address", "event-parking", "event-map-bg", "flip-hint"]
+    : template === "Noor_v1" ? ["event-group", "event-name-bg", "event-date", "event-time", "event-address", "event-parking", "event-map-bg", "flip-hint"]
     : template === "Rajwada_v1" ? ["event-when", "event-name-bg", "flip-hint"]
     : ["event-date", "event-time", "event-address", "event-name-bg", "flip-hint"];
   return Object.entries(EVENT_COLORS).filter(([key]) => !not.includes(key));

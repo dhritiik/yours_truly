@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * TEMPLATE: RoyalBaraat_v1 ("Royal Baraat")
+ * TEMPLATE: Rajbari_v1 ("Royal Baraat")
  * The couple's flower-decked car drives through the palace gate. Each event is a velvet
  * scroll that unrolls as the guest scrolls, and the same car drives down a winding road
  * beside them. Same WeddingData/Guest contract as the other templates.
@@ -24,7 +24,7 @@ import { withBasePath } from "@/lib/basePath";
 import { coupleOrder } from "@/lib/coupleOrder";
 import { cldImagePreset, cldVideo } from "@/lib/cloudinary";
 import { getAmbient, getEventDate, getEventEmblem, getGuestEventSeats, getMainEvent, getVisibleEvents, groupEvents } from "@/lib/templateEvents";
-import s from "./RoyalBaraat_v1.module.css";
+import s from "./Rajbari_v1.module.css";
 
 const display = Fondamento({ weight: "400", subsets: ["latin"], variable: "--tpl-display", display: "swap" });
 const body = Laila({ weight: ["400", "600"], subsets: ["latin"], variable: "--font-body", display: "swap" });

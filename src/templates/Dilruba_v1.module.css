@@ -1,4 +1,4 @@
-/* Rose Court. Container queries, not media queries: see LotusLake_v1.module.css. */
+/* Rose Court. Container queries, not media queries: see Pushkar_v1.module.css. */
 .root {
   --rc-ink: #3d4b33; --rc-rose: #8a3a45; --rc-sage: #8b9a78; --rc-ivory: #fbf7ec; --rc-gold: #b08d4a; --rc-blush: #f1bfb6;
   position: fixed; inset: 0; container-type: size; background: var(--rc-ivory); color: var(--rc-ink);

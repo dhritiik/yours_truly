@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * TEMPLATE: HaveliGate_v1 ("Haveli Gate")
+ * TEMPLATE: Attalika_v1 ("Haveli Gate")
  * Painted haveli doors swing open and the guest walks through to a palace at dusk. Each
  * event is a jharokha (balcony window) whose shutters open as it scrolls in, the countdown
  * sits in wall niches, and the invite ends at the same palace lit up at night.
@@ -25,7 +25,7 @@ import { withBasePath } from "@/lib/basePath";
 import { coupleOrder } from "@/lib/coupleOrder";
 import { cldImagePreset, cldVideo } from "@/lib/cloudinary";
 import { getAmbient, getEventDate, getEventEmblem, getGuestEventSeats, getMainEvent, getVisibleEvents, groupEvents } from "@/lib/templateEvents";
-import s from "./HaveliGate_v1.module.css";
+import s from "./Attalika_v1.module.css";
 
 const display = Rozha_One({ weight: "400", subsets: ["latin"], variable: "--tpl-display", display: "swap" });
 const body = Alegreya({ style: ["normal", "italic"], subsets: ["latin"], variable: "--font-body", display: "swap" });

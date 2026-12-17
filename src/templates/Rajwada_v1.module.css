@@ -1,4 +1,4 @@
-/* Rajwada. Container queries, not media queries: see LotusLake_v1.module.css. */
+/* Rajwada. Container queries, not media queries: see Pushkar_v1.module.css. */
 .root {
   --rj-ink: #5b3a30; --rj-rose: #a2503f; --rj-ivory: #faf4e6; --rj-gold: #a37a2c; --rj-green: #4c5f3f;
   position: fixed; inset: 0; container-type: size; background: var(--rj-ivory); color: var(--rj-ink);

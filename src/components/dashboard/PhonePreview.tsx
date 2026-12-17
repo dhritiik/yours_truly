@@ -27,17 +27,17 @@ const DEVICE_ICONS = { phone: Smartphone, tablet: Tablet, desktop: Monitor };
 
 // Map template to a representative background colour for the frame chrome
 const FRAME_BG: Record<WeddingData["template_id"], string> = {
-  SaloniJay_v1: "#2a1a0a",
+  Epistle_v1: "#2a1a0a",
   WeddingElegant_v2: "#3a2a2a",
   Anniversary_v3: "#1a1f3a",
-  RoyalInvites_v1: "#2c1a0e",
-  LotusLake_v1: "#174a4a",
-  RoseCourt_v1: "#4e5d43",
+  Noor_v1: "#2c1a0e",
+  Pushkar_v1: "#174a4a",
+  Dilruba_v1: "#4e5d43",
   Zardozi_v1: "#54182b",
-  HaveliGate_v1: "#1d3a58",
-  MorPankh_v1: "#0c3548",
+  Attalika_v1: "#1d3a58",
+  Mor_v1: "#0c3548",
   Rajwada_v1: "#8d4a45",
-  RoyalBaraat_v1: "#0f5f66",
+  Rajbari_v1: "#0f5f66",
   Eternity_v1: "#2b060d",
 };
 
@@ -58,7 +58,7 @@ export default function PhonePreview({ wedding, onLayoutChange, onChange, select
   // "-bg" = what is behind the text
   const colors = selected && hasColor(selected) && !fields.some((f) => f.color) ? [selected, ...(selection?.filled ? [`${selected}-bg`] : [])] : [];
   // With nothing selected, the cover photo: it is a background, so it cannot be clicked. Royal Invites has none.
-  const photo = selection ? photoField(wedding, selection) : template === "RoyalInvites_v1" ? null : photoField(wedding, { key: "hero-photo" });
+  const photo = selection ? photoField(wedding, selection) : template === "Noor_v1" ? null : photoField(wedding, { key: "hero-photo" });
   const croppable = !!photo && isCloudinaryUpload(photo.url);
   const shown = croppable ? selection?.photos?.find((p) => setCrop(p.src, null) === setCrop(photo.url, null)) : undefined;
   const cropButton = photo?.url && (shown || !selection || !croppable) && (

@@ -1,12 +1,12 @@
 "use client";
 
 /**
- * TEMPLATE: RoyalInvites_v1 ("Royal Invites")
+ * TEMPLATE: Noor_v1 ("Royal Invites")
  * Migrated from elegant-invite/src/events/wedding-new (arch hero + rope-pull
  * envelope + unrolling "farman" scroll timeline). Visual design is preserved
  * 1:1 — only the data source changed from URL query params / a local config
  * file to the shared `WeddingData` / `Guest` model, matching the pattern used
- * by SaloniJay_v1.tsx so every template reads from the same DB-backed shape.
+ * by Epistle_v1.tsx so every template reads from the same DB-backed shape.
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
