@@ -236,6 +236,7 @@ export interface WeddingData {
   text_colors?: Record<string, string>;
   /** One of NAME_FONTS (src/lib/textStyle.ts), for the couple's names. Missing = the template's own. */
   names_font?: string;
+  guest_font?: string;   // font of the guest's name, from the same list
   layout?: InvitationLayout;
   created_at: string;
   published_at?: string;     // Set when user explicitly publishes — null means draft-only

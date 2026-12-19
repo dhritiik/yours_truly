@@ -6,12 +6,20 @@ import type { WeddingData } from "./types";
 
 /** Google Fonts, fetched only by an invitation that uses one (InvitationStyle). Cinzel, Cormorant Garamond, Playfair Display and Montserrat stay out: the templates name them without loading them, so loading one here would change the rest of the invitation too. */
 export const NAME_FONTS = [
-  "Imperial Script", "Pinyon Script", "Italianno", "Great Vibes", "Parisienne", "Allura", "Alex Brush",
-  "Sacramento", "Tangerine", "Dancing Script", "Cinzel Decorative", "Cormorant Upright", "Marcellus", "Bodoni Moda",
+  "Imperial Script", "Pinyon Script", "Italianno", "Great Vibes", "Allura", "Alex Brush", "Tangerine", "Dancing Script",
+  "Cinzel Decorative", "Cormorant Upright", "Cormorant SC", "Cormorant Infant", "EB Garamond", "Libre Caslon Display", "Playfair Display SC", "Bodoni Moda",
+  "DM Serif Display", "Gilda Display", "Yeseva One", "Marcellus", "Italiana", "Forum", "Bellefair", "Tenor Sans", "Josefin Sans", "Jost",
 ];
+
+/** Fallback while a font loads: the plain sans fonts and the scripts differ from the serifs. */
+const fallback = (font: string) => /^(Tenor Sans|Josefin Sans|Jost)$/.test(font) ? "sans-serif"
+  : /Script|Italianno|Great Vibes|Allura|Alex Brush|Tangerine|Dancing/.test(font) ? "cursive" : "serif";
 
 /** Everywhere the couple's names stand on their own. */
 export const NAME_KEYS = ["hero-names", "bride-name", "groom-name", "footer-names"];
+
+/** Everywhere the guest's own name stands on its own. */
+export const GUEST_KEYS = ["hero-guest", "guest-name"];
 
 /** Parts of an event card and its heading: each event has its own colours. */
 export const isPerEvent = (key: string) => /^(event-|dress-code|flip-hint)/.test(key);
@@ -37,7 +45,7 @@ export function setColor(w: WeddingData, key: string, item = "", hex: string | n
 }
 
 /** !important: the templates colour many of these through a parent or an inner span. */
-export function textStyleCss({ text_colors, events, names_font }: WeddingData): string {
+export function textStyleCss({ text_colors, events, names_font, guest_font }: WeddingData): string {
   // Everything here goes into a <style> on a public page, so only known shapes get through.
   const rules = (colors: Record<string, string> | undefined, within = "") => Object.entries(colors ?? {})
     .filter(([key, hex]) => /^[a-z-]+$/.test(key) && /^#[0-9a-f]{6}$/i.test(hex))
@@ -45,8 +53,11 @@ export function textStyleCss({ text_colors, events, names_font }: WeddingData): 
       const el = `[data-adj="${key.replace(/-bg$/, "")}"]${within}`;
       return key.endsWith("-bg") ? `${el}{background:${hex}!important}` : `${el},${el} :not([data-adj]){color:${hex}!important}`;
     }).join("");
-  const names = `:is(${NAME_KEYS.map((key) => `[data-adj="${key}"]`).join()})`;
+  const fontRule = (keys: string[], font?: string) => {
+    const el = `:is(${keys.map((key) => `[data-adj="${key}"]`).join()})`;
+    return font && NAME_FONTS.includes(font) ? `${el},${el} *{font-family:"${font}",${fallback(font)}!important}` : "";
+  };
   return rules(text_colors)
     + events.filter((e) => /^[\w-]+$/.test(e.event_id)).map((e) => rules(e.colors, `:is([data-item~="${e.event_id}"],[data-item~="${e.event_id}"] *)`)).join("")
-    + (names_font && NAME_FONTS.includes(names_font) ? `${names},${names} *{font-family:"${names_font}",cursive!important}` : "");
+    + fontRule(NAME_KEYS, names_font) + fontRule(GUEST_KEYS, guest_font);
 }

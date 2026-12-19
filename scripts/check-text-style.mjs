@@ -20,5 +20,9 @@ const bad = { text_colors: { "bride-name": "red}</style>", 'x"]{}': "#000000" },
   events: [{ event_id: 'e"]{}', colors: { "event-name": "#000000" } }, { event_id: "e1", colors: { "event-name": "url(x)" } }] };
 assert.equal(textStyleCss(bad), "");
 assert.match(textStyleCss({ ...w, names_font: "Great Vibes" }), /font-family:"Great Vibes",cursive!important/);
+assert.equal(textStyleCss({ ...w, names_font: "Cookie" }), ""); // not in the list
+const both = textStyleCss({ ...w, names_font: "Great Vibes", guest_font: "EB Garamond" });
+assert.match(both, /\[data-adj="hero-names"\].*font-family:"Great Vibes"/);
+assert.match(both, /\[data-adj="guest-name"\].*font-family:"EB Garamond",serif/);
 assert.deepEqual(["event-name", "event-card", "event-art", "hero-logo", "main-invite"].map(hasColor), [true, false, false, false, false]);
 console.log("text style ok");

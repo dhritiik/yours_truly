@@ -7,7 +7,7 @@ import { DEVICES, MAX_MOVE, MAX_SIZE, MIN_SIZE, getAdjustment, setAdjustment, to
 import { withBasePath } from "@/lib/basePath";
 import { photoField, textFields, type Selection } from "@/lib/invitationText";
 import { isCloudinaryUpload, setCrop } from "@/lib/cloudinary";
-import { getColor, hasColor, isPerEvent, NAME_KEYS, setColor } from "@/lib/textStyle";
+import { getColor, GUEST_KEYS, hasColor, isPerEvent, NAME_KEYS, setColor } from "@/lib/textStyle";
 import NamesFont from "./NamesFont";
 import CropDialog from "./CropDialog";
 import TextColor from "./TextColor";
@@ -172,6 +172,7 @@ export default function PhonePreview({ wedding, onLayoutChange, onChange, select
                     </button>
                   )}
                   {NAME_KEYS.includes(selected) && <label className="flex items-center gap-1.5">Font <NamesFont wedding={wedding} onChange={onChange} /></label>}
+                  {GUEST_KEYS.includes(selected) && <label className="flex items-center gap-1.5">Font <NamesFont field="guest_font" wedding={wedding} onChange={onChange} /></label>}
                 </div>
               )}
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

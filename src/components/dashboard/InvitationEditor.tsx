@@ -14,6 +14,7 @@ import PhonePreview from "./PhonePreview";
 import TextColor from "./TextColor";
 import NamesFont from "./NamesFont";
 import ImageUploader from "./ImageUploader";
+import AudioUploader from "./AudioUploader";
 import SheetImportPanel from "./SheetImportPanel";
 import Link from "next/link";
 import { useCustomer } from "@/contexts/CustomerContext";
@@ -697,6 +698,10 @@ export default function InvitationEditor() {
               <Label>Font of the Names</Label>
               <NamesFont wedding={wedding} onChange={replaceWedding} />
             </div>
+            <div>
+              <Label>Font of the Guest Name</Label>
+              <NamesFont field="guest_font" wedding={wedding} onChange={replaceWedding} />
+            </div>
 
             <Toggle
               checked={!!(wedding.couple.bride_parents || wedding.couple.groom_parents)}
@@ -1073,11 +1078,13 @@ export default function InvitationEditor() {
               hint="Auto-plays when guests open the invite"
             />
             <div>
-              <Label>Audio URL</Label>
+              <Label>Your song</Label>
+              <AudioUploader onUpload={(url) => updateField("assets", { ...wedding.assets, audio_url: url })} />
+              <p className="mb-1 mt-2 font-sans text-[10px] text-muted-foreground">Or paste a direct link to an MP3 file. YouTube and Spotify links will not play.</p>
               <TextInput
                 value={wedding.assets.audio_url || ""}
                 onChange={(v) => updateField("assets", { ...wedding.assets, audio_url: v })}
-                placeholder="/wedding-audio.mp3 or Cloudinary URL"
+                placeholder="https://…/song.mp3"
               />
             </div>
           </SectionCard>
