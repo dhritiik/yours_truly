@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { DEFAULT_INTRO_VIDEO, DEFAULT_INTRO_BG } from "@/lib/defaultAssets";
 import { cldImagePreset, cldVideo } from "@/lib/cloudinary";
+import { Wording } from "@/components/Wording";
 
 // Fallback assets if none provided via props
 const DEFAULT_VIDEO = DEFAULT_INTRO_VIDEO;
@@ -138,8 +139,8 @@ const Envelope = ({
               </motion.div>
 
               <div>
-                <p className="text-white/70 text-sm tracking-[0.2em] uppercase font-light mb-1">You've received an invitation</p>
-                <p className="text-white text-xl tracking-widest font-light">Tap to Open</p>
+                <p data-adj="intro-line" className="text-white/70 text-sm tracking-[0.2em] uppercase font-light mb-1"><Wording k="intro-line">You&apos;ve received an invitation</Wording></p>
+                <p data-adj="intro-tap" className="text-white text-xl tracking-widest font-light"><Wording k="intro-tap">Tap to Open</Wording></p>
               </div>
 
               <motion.button
@@ -147,8 +148,9 @@ const Envelope = ({
                 className="mt-2 px-8 py-3 rounded-full border border-white/50 text-white text-sm tracking-widest font-light backdrop-blur-sm hover:bg-white/10 transition-colors"
                 whileHover={{ scale: 1.04 }}
                 whileTap={{ scale: 0.97 }}
+                data-adj="intro-button"
               >
-                OPEN INVITATION
+                <Wording k="intro-button">OPEN INVITATION</Wording>
               </motion.button>
             </motion.div>
           </motion.div>

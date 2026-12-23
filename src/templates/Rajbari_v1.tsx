@@ -146,9 +146,9 @@ export default function RoyalBaraatTemplate({ wedding, guest, skipEnvelope = fal
             introVideo={wedding.assets.intro_video} introBg={wedding.assets.intro_bg} onOpen={() => setShowIntro(false)}>
             <span className={s.prompt}>
               <span className={s.placard}>
-                <span>{guest?.name ? `${guest.name}, join the baraat of` : "Join the baraat of"}</span>
-                <span className={s.placardNames}>{first.name} &amp; {second.name}</span>
-                <span className={s.tap}>Tap to open the gate</span>
+                <span data-adj="intro-line">{guest?.name ? `${guest.name}, join the baraat of` : <Wording k="intro-line">Join the baraat of</Wording>}</span>
+                <span data-adj="intro-names" className={s.placardNames}>{first.name} &amp; {second.name}</span>
+                <span data-adj="intro-tap" className={s.tap}><Wording k="intro-tap">Tap to open the gate</Wording></span>
               </span>
             </span>
           </FilmIntro>

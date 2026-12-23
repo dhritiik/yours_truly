@@ -150,10 +150,10 @@ export default function LotusLakeTemplate({ wedding, guest, skipEnvelope = false
             introVideo={wedding.assets.intro_video} introBg={wedding.assets.intro_bg} onOpen={() => setShowIntro(false)}>
             <span className={s.prompt}>
               <span>
-                <span className={`${s.promptSmall} block`}>{guest?.name ? `${guest.name}, you are invited by` : "You are invited by"}</span>
-                <span className={`${s.promptNames} block`}>{first.name} &amp; {second.name}</span>
+                <span data-adj="intro-line" className={`${s.promptSmall} block`}>{guest?.name ? `${guest.name}, you are invited by` : <Wording k="intro-line">You are invited by</Wording>}</span>
+                <span data-adj="intro-names" className={`${s.promptNames} block`}>{first.name} &amp; {second.name}</span>
               </span>
-              <span className={s.tap}>Tap the lotus to open</span>
+              <span data-adj="intro-tap" className={s.tap}><Wording k="intro-tap">Tap the lotus to open</Wording></span>
             </span>
           </FilmIntro>
         )}

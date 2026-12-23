@@ -30,6 +30,7 @@ export interface TextField {
 const FIELDS: Record<string, string[]> = {
   "hero-names": ["couple.bride", "couple.groom"],
   "footer-names": ["couple.bride", "couple.groom"],
+  "intro-names": ["couple.bride", "couple.groom"],
   "bride-name": ["couple.bride"],
   "groom-name": ["couple.groom"],
   "bride-parents": ["couple.bride_parents"],
@@ -90,6 +91,9 @@ const WORDING: Record<WordingKey, string> = {
   "footer-blessing": "Closing blessing",
   "footer-button": "Closing button",
   "footer-love": "Last line",
+  "intro-line": "Line above the names (opening screen)",
+  "intro-tap": "Tap hint (opening screen)",
+  "intro-button": "Button (opening screen)",
 };
 
 /** Colours offered for an event in the editor, by data-adj key ("-bg" = behind it), in card order. */
@@ -149,6 +153,27 @@ export function photoField(w: WeddingData, { key, item }: Pick<Selection, "key" 
   return null;
 }
 
+const ENVELOPE = { "intro-line": "You've received an invitation", "intro-tap": "Tap to Open", "intro-button": "OPEN INVITATION" };
+/** Each design's own opening-screen lines, as its template writes them. */
+const OPENING: Record<WeddingData["template_id"], Partial<Record<WordingKey, string>>> = {
+  Epistle_v1: ENVELOPE, WeddingElegant_v2: ENVELOPE, Anniversary_v3: ENVELOPE,
+  Noor_v1: { "intro-tap": "Pull to light us up" },
+  Zardozi_v1: { "intro-line": "An invitation from", "intro-tap": "Tap to unlace" },
+  Attalika_v1: { "intro-line": "You are invited by", "intro-tap": "Tap to open the gate" },
+  Dilruba_v1: { "intro-line": "You are invited by", "intro-tap": "Tap to part the flowers" },
+  Mor_v1: { "intro-line": "You are invited by", "intro-tap": "Tap to open the plumes" },
+  Eternity_v1: { "intro-line": "You are invited by", "intro-tap": "Open invitation" },
+  Rajwada_v1: { "intro-line": "You are invited by", "intro-tap": "Enter the palace" },
+  Pushkar_v1: { "intro-line": "You are invited by", "intro-tap": "Tap the lotus to open" },
+  Rajbari_v1: { "intro-line": "Join the baraat of", "intro-tap": "Tap to open the gate" },
+};
+
+/** The editor's "Opening Screen" section: the lines this design's opening screen has. */
+export function openingFields(w: WeddingData): TextField[] {
+  return (Object.entries(OPENING[w.template_id] ?? {}) as [WordingKey, string][]).map(([k, text]) => wordingField(w, k, text));
+}
+
+
 const isWording = (key: string): key is WordingKey => Object.hasOwn(WORDING, key);
 
 /** ids of the inputs for what was clicked, in the order shown. */
@@ -164,7 +189,7 @@ export function textFields(w: WeddingData, sel: Selection): TextField[] {
 
 /** Template lines reworded so far, plus the one selected: the editor's "Other lines". */
 export function wordingFields(w: WeddingData, sel: Selection | null): TextField[] {
-  const keys = (Object.keys(WORDING) as WordingKey[]).filter((k) => w.wording?.[k] !== undefined || k === sel?.key);
+  const keys = (Object.keys(WORDING) as WordingKey[]).filter((k) => !k.startsWith("intro-") && (w.wording?.[k] !== undefined || k === sel?.key));
   return keys.map((k) => wordingField(w, k, k === sel?.key ? sel.text : ""));
 }
 

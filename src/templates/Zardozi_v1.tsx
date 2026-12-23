@@ -174,10 +174,10 @@ export default function ZardoziTemplate({ wedding, guest, skipEnvelope = false }
             introVideo={wedding.assets.intro_video} introBg={wedding.assets.intro_bg} onOpen={() => setShowIntro(false)}>
             <span className={s.prompt}>
               <span className={s.label}>
-                <span>{guest?.name ? `For ${guest.name}, from` : "An invitation from"}</span>
-                <span className={s.labelNames}>{first.name} &amp; {second.name}</span>
+                <span data-adj="intro-line">{guest?.name ? `For ${guest.name}, from` : <Wording k="intro-line">An invitation from</Wording>}</span>
+                <span data-adj="intro-names" className={s.labelNames}>{first.name} &amp; {second.name}</span>
               </span>
-              <span className={s.tap}>Tap to unlace</span>
+              <span data-adj="intro-tap" className={s.tap}><Wording k="intro-tap">Tap to unlace</Wording></span>
             </span>
           </FilmIntro>
         )}

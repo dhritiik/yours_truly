@@ -1,12 +1,13 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { FileSpreadsheet, Sparkles, Type, Settings2, Calendar, Heart, Image, Music } from "lucide-react";
+import { FileSpreadsheet, Sparkles, Type, Settings2, Calendar, Heart, Image, Music, Play } from "lucide-react";
 
 /** The editor's sections, listed under "My Invitation" in the sidebar: /dashboard?section={id}. */
 export const EDITOR_SECTIONS = [
   { id: "import", label: "Fill from form", icon: FileSpreadsheet, adminOnly: true },
   { id: "template", label: "Design Template", icon: Settings2 },
+  { id: "opening", label: "Opening Screen", icon: Play },
   { id: "couple", label: "Couple Details", icon: Sparkles },
   { id: "texts", label: "Text & Wording", icon: Type },
   { id: "events", label: "Events", icon: Calendar },

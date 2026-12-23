@@ -116,9 +116,9 @@ export default function HaveliGateTemplate({ wedding, guest, skipEnvelope = fals
             introVideo={wedding.assets.intro_video} introBg={wedding.assets.intro_bg} onOpen={() => setShowIntro(false)}>
             <span className={s.prompt}>
               <span className={s.plaque}>
-                <span>{guest?.name ? `${guest.name}, you are invited by` : "You are invited by"}</span>
-                <span className={s.plaqueNames}>{first.name} &amp; {second.name}</span>
-                <span className={s.tap}>Tap to open the gate</span>
+                <span data-adj="intro-line">{guest?.name ? `${guest.name}, you are invited by` : <Wording k="intro-line">You are invited by</Wording>}</span>
+                <span data-adj="intro-names" className={s.plaqueNames}>{first.name} &amp; {second.name}</span>
+                <span data-adj="intro-tap" className={s.tap}><Wording k="intro-tap">Tap to open the gate</Wording></span>
               </span>
             </span>
           </FilmIntro>

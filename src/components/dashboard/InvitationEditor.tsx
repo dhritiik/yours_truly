@@ -20,7 +20,7 @@ import Link from "next/link";
 import { useCustomer } from "@/contexts/CustomerContext";
 import { EDITOR_SECTIONS, sectionHref, useEditorSection, useEditorEvent, eventHref, type EditorSectionId } from "./editorSections";
 import { InvitationLayout, WeddingData, WeddingEvent, StoryCard, DressCode } from "@/lib/types";
-import { eventColors, fieldIds, textFields, wordingFields, type Selection } from "@/lib/invitationText";
+import { eventColors, fieldIds, openingFields, textFields, wordingFields, type Selection } from "@/lib/invitationText";
 import { auth } from "@/lib/firebase";
 import { refreshInvites } from "@/app/actions";
 import { endOfDay } from "@/lib/expiry";
@@ -923,6 +923,28 @@ export default function InvitationEditor() {
           </div>
 
           </>}
+          {/* ── Opening Screen: the preview shows it while this section is open ── */}
+          {section === "opening" && <>
+          <SectionCard title="Opening Screen" icon={Type}>
+            <p className="font-sans text-xs text-muted-foreground">
+              What guests see first, before the invitation opens. Turn on <strong>Adjust &amp; edit text</strong> above the preview to
+              move, resize or recolour these lines. Leave one empty to remove it.
+            </p>
+            {openingFields(wedding).map((f) => (
+              <div key={f.id} data-field={f.id}>
+                <div className="flex items-baseline justify-between">
+                  <Label>{f.label.replace(" (opening screen)", "")}</Label>
+                  {f.reset && <button type="button" onClick={() => replaceWedding(f.reset!())} className="font-sans text-xs text-muted-foreground underline hover:text-[hsl(25,30%,12%)]">Use the design&apos;s text</button>}
+                </div>
+                <TextInput multiline value={f.value} onChange={(v) => replaceWedding(f.set(v))} placeholder={f.placeholder} />
+              </div>
+            ))}
+            {wedding.template_id !== "Noor_v1" && !["Epistle_v1", "WeddingElegant_v2", "Anniversary_v3"].includes(wedding.template_id) && <>
+              <Label>Font of the Names</Label>
+              <NamesFont wedding={wedding} onChange={replaceWedding} />
+            </>}
+          </SectionCard>
+          </>}
           {/* ── Events ── */}
           {section === "events" && <>
           <SectionCard title="Celebration Events" icon={Calendar}>
@@ -1096,7 +1118,7 @@ export default function InvitationEditor() {
 
       {/* ── Right panel: Phone preview ── */}
       <div className="hidden lg:flex flex-1 bg-[#F5EFE6] min-w-0 items-center justify-center p-6">
-        <PhonePreview wedding={wedding} onLayoutChange={updateLayout} onChange={replaceWedding} selection={selection} onSelect={handleSelect} />
+        <PhonePreview wedding={wedding} onLayoutChange={updateLayout} onChange={replaceWedding} selection={selection} onSelect={handleSelect} intro={section === "opening"} />
       </div>
     </div>
   );

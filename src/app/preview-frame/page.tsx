@@ -30,8 +30,8 @@ const RajwadaTemplate = dynamic(() => import("@/templates/Rajwada_v1"), { ssr: f
 const RoyalBaraatTemplate = dynamic(() => import("@/templates/Rajbari_v1"), { ssr: false });
 const EternityTemplate = dynamic(() => import("@/templates/Eternity_v1"), { ssr: false });
 
-function TemplateRenderer({ wedding, guest }: { wedding: WeddingData; guest: Guest }) {
-  const props = { wedding, guest, skipEnvelope: true };
+function TemplateRenderer({ wedding, guest, intro }: { wedding: WeddingData; guest?: Guest; intro: boolean }) {
+  const props = { wedding, guest, skipEnvelope: !intro };
   switch (wedding.template_id) {
     case "WeddingElegant_v2": return <WeddingElegantTemplate {...props} />;
     case "Anniversary_v3": return <AnniversaryTemplate {...props} />;
@@ -55,6 +55,8 @@ export interface PreviewMessage {
   device: LayoutDevice;
   adjust: boolean;
   selected: string | null;
+  /** 0 = the invitation; otherwise the opening screen, its nth showing (a new number shows it again). */
+  intro: number;
 }
 /** Frame → dashboard. */
 export type PreviewReply =
@@ -96,7 +98,7 @@ export default function PreviewFrame() {
     );
   }
 
-  const { wedding, device, adjust, selected } = state;
+  const { wedding, device, adjust, selected, intro } = state;
   const template = wedding.template_id;
   const layout = live ? setAdjustment(wedding.layout, template, device, live.key, live.value) : wedding.layout;
   // Sample guest, so the lines only a personal link shows can be placed too.
@@ -110,7 +112,8 @@ export default function PreviewFrame() {
     <>
       <InvitationStyle wedding={{ ...wedding, layout }} />
       <WordingProvider value={wedding.wording}>
-        <TemplateRenderer wedding={wedding} guest={guest} />
+        {/* key: remount, so the opening screen shows again each time it is turned on. No guest there: the opening line the host can edit is the one a shared link shows. */}
+        <TemplateRenderer key={intro} wedding={wedding} guest={intro ? undefined : guest} intro={intro > 0} />
       </WordingProvider>
       {adjust && (
         <AdjustOverlay

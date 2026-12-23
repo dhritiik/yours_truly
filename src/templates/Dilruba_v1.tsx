@@ -260,9 +260,9 @@ export default function RoseCourtTemplate({ wedding, guest, skipEnvelope = false
             introVideo={wedding.assets.intro_video} introBg={wedding.assets.intro_bg} onOpen={() => setShowIntro(false)}>
             <span className={s.prompt}>
               <span className={s.medal}>
-                <span>{guest?.name ? `${guest.name}, you are invited by` : "You are invited by"}</span>
-                <span className={s.medalNames}>{first.name} &amp; {second.name}</span>
-                <span className={s.tap}>Tap to part the flowers</span>
+                <span data-adj="intro-line">{guest?.name ? `${guest.name}, you are invited by` : <Wording k="intro-line">You are invited by</Wording>}</span>
+                <span data-adj="intro-names" className={s.medalNames}>{first.name} &amp; {second.name}</span>
+                <span data-adj="intro-tap" className={s.tap}><Wording k="intro-tap">Tap to part the flowers</Wording></span>
               </span>
             </span>
           </FilmIntro>

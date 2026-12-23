@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
-import { BringToFront, Crop, ExternalLink, Monitor, Move, RotateCcw, Smartphone, Tablet } from "lucide-react";
+import { BringToFront, Crop, ExternalLink, Monitor, Move, Play, RotateCcw, Smartphone, Tablet } from "lucide-react";
 import { InvitationLayout, LayoutAdjustment, LayoutDevice, WeddingData } from "@/lib/types";
 import { DEVICES, MAX_MOVE, MAX_SIZE, MIN_SIZE, getAdjustment, setAdjustment, topLayer } from "@/lib/layoutAdjust";
 import { withBasePath } from "@/lib/basePath";
@@ -21,6 +21,8 @@ interface PhonePreviewProps {
   /** What is selected in the preview; the editor opens its fields on the left. */
   selection: Selection | null;
   onSelect: (selection: Selection | null) => void;
+  /** Show the opening screen (envelope or film) instead of the invitation. */
+  intro?: boolean;
 }
 
 const DEVICE_ICONS = { phone: Smartphone, tablet: Tablet, desktop: Monitor };
@@ -44,9 +46,11 @@ const FRAME_BG: Record<WeddingData["template_id"], string> = {
 const BUTTON = "flex items-center gap-1.5 h-8 px-3 rounded-full border border-[#E8E0D8] font-sans text-xs font-medium transition-colors";
 const RESET = "flex shrink-0 items-center gap-1 text-blue-700 disabled:opacity-40";
 
-export default function PhonePreview({ wedding, onLayoutChange, onChange, selection, onSelect }: PhonePreviewProps) {
+export default function PhonePreview({ wedding, onLayoutChange, onChange, selection, onSelect, intro = false }: PhonePreviewProps) {
   const [device, setDevice] = useState<LayoutDevice>("phone");
   const [adjust, setAdjust] = useState(false);
+  // Counts each showing, so "Show it again" brings back an opening screen already tapped away.
+  const [showing, setShowing] = useState(1);
   const [room, setRoom] = useState({ width: 0, height: 0 });
   const frameRef = useRef<HTMLIFrameElement>(null);
   const roomRef = useRef<HTMLDivElement>(null);
@@ -76,9 +80,9 @@ export default function PhonePreview({ wedding, onLayoutChange, onChange, select
     onLayoutChange(setAdjustment(wedding.layout, template, device, key, next));
 
   const post = useCallback(() => {
-    const message: PreviewMessage = { type: "yt-preview", wedding, device, adjust, selected };
+    const message: PreviewMessage = { type: "yt-preview", wedding, device, adjust, selected, intro: intro ? showing : 0 };
     frameRef.current?.contentWindow?.postMessage(message, window.location.origin);
-  }, [wedding, device, adjust, selected]);
+  }, [wedding, device, adjust, selected, intro, showing]);
 
   useEffect(post, [post]);
 
@@ -116,6 +120,11 @@ export default function PhonePreview({ wedding, onLayoutChange, onChange, select
           className={`${BUTTON} ${adjust ? "bg-blue-600 text-white" : "bg-white text-[hsl(25,30%,20%)] hover:bg-[#FDFBF7]"}`}>
           <Move className="h-3.5 w-3.5" /> {adjust ? "Done adjusting" : "Adjust & edit text"}
         </button>
+        {intro && (
+          <button type="button" onClick={() => setShowing(showing + 1)} className={`${BUTTON} bg-white text-[hsl(25,30%,20%)] hover:bg-[#FDFBF7]`}>
+            <Play className="h-3.5 w-3.5" /> Show it again
+          </button>
+        )}
       </div>
 
       {adjust && (

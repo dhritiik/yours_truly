@@ -149,10 +149,10 @@ export default function RajwadaTemplate({ wedding, guest, skipEnvelope = false }
             introVideo={wedding.assets.intro_video} introBg={wedding.assets.intro_bg} onOpen={() => setShowIntro(false)}>
             <span className={s.prompt}>
               <span className={s.plaque}>
-                <span>{guest?.name ? `${guest.name}, you are invited by` : "You are invited by"}</span>
-                <span className={s.plaqueNames}>{first.name} &amp; {second.name}</span>
+                <span data-adj="intro-line">{guest?.name ? `${guest.name}, you are invited by` : <Wording k="intro-line">You are invited by</Wording>}</span>
+                <span data-adj="intro-names" className={s.plaqueNames}>{first.name} &amp; {second.name}</span>
               </span>
-              <span className={s.tap}>Enter the palace</span>
+              <span data-adj="intro-tap" className={s.tap}><Wording k="intro-tap">Enter the palace</Wording></span>
             </span>
           </FilmIntro>
         )}

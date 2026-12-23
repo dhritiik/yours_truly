@@ -142,9 +142,9 @@ export default function EternityTemplate({ wedding, guest, skipEnvelope = false 
           <FilmIntro key="intro" name="eternity-intro" label={`Open the invitation from ${first.name} and ${second.name}`} audioRef={audioRef}
             introVideo={wedding.assets.intro_video} introBg={wedding.assets.intro_bg} onOpen={() => setShowIntro(false)}>
             <span className={s.prompt}>
-              <span>{guest?.name ? `${guest.name}, you are invited by` : "You are invited by"}</span>
-              <span className={s.promptNames}><span>{first.name}</span><span>&amp; {second.name}</span></span>
-              <span className={s.tap}>Open invitation</span>
+              <span data-adj="intro-line">{guest?.name ? `${guest.name}, you are invited by` : <Wording k="intro-line">You are invited by</Wording>}</span>
+              <span data-adj="intro-names" className={s.promptNames}><span>{first.name}</span><span>&amp; {second.name}</span></span>
+              <span data-adj="intro-tap" className={s.tap}><Wording k="intro-tap">Open invitation</Wording></span>
             </span>
           </FilmIntro>
         )}

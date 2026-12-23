@@ -109,7 +109,7 @@ const Envelope = ({ onOpen, audioRef }: { onOpen: () => void; audioRef?: React.R
         <AnimatePresence>
           {stage === "idle" && (
             <motion.div className="absolute bottom-[28%] flex flex-col items-center pointer-events-none" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <p className="font-serif italic text-[#e6d5b8] text-2xl md:text-3xl tracking-wider drop-shadow-md">Pull to light us up</p>
+              <p data-adj="intro-tap" className="pointer-events-auto font-serif italic text-[#e6d5b8] text-2xl md:text-3xl tracking-wider drop-shadow-md"><Wording k="intro-tap">Pull to light us up</Wording></p>
             </motion.div>
           )}
         </AnimatePresence>

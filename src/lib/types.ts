@@ -192,7 +192,7 @@ export type WordingKey =
   | "families-heading" | "signoff-heading" | "love-heading" | "date-heading" | "story-eyebrow" | "story-hint"
   | "events-eyebrow" | "events-heading" | "flip-hint" | "event-map" | "countdown-heading"
   | "rsvp-eyebrow" | "rsvp-title" | "rsvp-accept" | "rsvp-decline"
-  | "footer-blessing" | "footer-button" | "footer-love";
+  | "footer-blessing" | "footer-button" | "footer-love" | "intro-line" | "intro-tap" | "intro-button";
 
 export interface WeddingData {
   wedding_id: string;

@@ -16,7 +16,7 @@ const fallback = (font: string) => /^(Tenor Sans|Josefin Sans|Jost)$/.test(font)
   : /Script|Italianno|Great Vibes|Allura|Alex Brush|Tangerine|Dancing/.test(font) ? "cursive" : "serif";
 
 /** Everywhere the couple's names stand on their own. */
-export const NAME_KEYS = ["hero-names", "bride-name", "groom-name", "footer-names"];
+export const NAME_KEYS = ["hero-names", "bride-name", "groom-name", "footer-names", "intro-names"];
 
 /** Everywhere the guest's own name stands on its own. */
 export const GUEST_KEYS = ["hero-guest", "guest-name"];
