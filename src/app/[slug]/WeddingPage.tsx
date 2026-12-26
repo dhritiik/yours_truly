@@ -126,7 +126,7 @@ export default function WeddingPage({ wedding, guestSlug, linkKey }: WeddingPage
   // Expired/deleted invite: no guest doc to personalise from, so ask for a name.
   const [askName, setAskName] = useState(!!wedding.expired);
   // Personal link that doesn't resolve to a guest (wrong name or secret).
-  const [invalid, setInvalid] = useState(false);
+  const [invalid, setInvalid] = useState<false | "link" | "network">(false);
 
   // Every phone shows the layout placed in the dashboard preview, scaled to its width.
   useEffect(() => {
@@ -165,15 +165,16 @@ export default function WeddingPage({ wedding, guestSlug, linkKey }: WeddingPage
           // The secret must match. Guests created before link_key existed have
           // none, so their already-sent /{slug}/{guest_slug} links still open.
           if (!g || (g.link_key || "") !== (linkKey || "")) {
-            setInvalid(true);
+            setInvalid("link");
             return;
           }
           setGuest(g);
           if (linkKey) writeCachedGuest(wedding.slug, guestSlug, linkKey, g);
         })
         .catch((err) => {
+          // The read failed (weak signal, offline, a network/VPN blocking Firestore): not the link's fault.
           console.error("Guest fetch error:", err);
-          setInvalid(true);
+          setInvalid("network");
         })
         .finally(() => setLoading(false));
       return;
@@ -235,10 +236,29 @@ export default function WeddingPage({ wedding, guestSlug, linkKey }: WeddingPage
   if (invalid) {
     return (
       <div className="fixed inset-0 bg-[#FDFBF7] flex flex-col items-center justify-center gap-3 p-6 text-center">
-        <h1 className="font-display text-2xl text-stone-700">Invitation not found</h1>
-        <p className="font-sans text-sm text-stone-600 max-w-xs">
-          This link isn&apos;t valid. Please open the latest link you were sent, or ask the hosts for a new one.
-        </p>
+        {invalid === "network" ? (
+          <>
+            <h1 className="font-display text-2xl text-stone-700">Couldn&apos;t load your invitation</h1>
+            <p className="font-sans text-sm text-stone-600 max-w-xs">
+              Your network connection seems slow or blocked. Please check your connection and try again.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="font-sans text-sm font-semibold px-6 py-3 rounded-xl text-white"
+              style={{ background: "hsl(43,75%,45%)" }}
+            >
+              Try again
+            </button>
+          </>
+        ) : (
+          <>
+            <h1 className="font-display text-2xl text-stone-700">Invitation not found</h1>
+            <p className="font-sans text-sm text-stone-600 max-w-xs">
+              This link isn&apos;t valid. Please open the latest link you were sent, or ask the hosts for a new one.
+            </p>
+          </>
+        )}
       </div>
     );
   }
